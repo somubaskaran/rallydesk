@@ -1,0 +1,17 @@
+# Node dependencies and build output
+**/node_modules/
+**/dist/
+**/.angular/
+coverage/
+
+# Local configuration and secrets
+**/.env
+!**/.env.example
+
+# Local tooling and generated files
+**/*.tsbuildinfo
+**/*.log
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store

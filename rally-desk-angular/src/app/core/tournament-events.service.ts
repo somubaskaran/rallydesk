@@ -1,0 +1,28 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { API } from './tournaments.service';
+import { PlayerRecord } from './players.service';
+
+export interface EventRegistration { id: string; tournamentId: string; eventId: string; playerId: string; seed: number | null; status: string; player: PlayerRecord | null; }
+export interface DrawMatch { id: string; roundNumber: number; matchNumber: number; player1Id: string | null; player2Id: string | null; winnerId: string | null; score: string | null; status: string; court: string | null; scheduledAt: string | null; player1: PlayerRecord | null; player2: PlayerRecord | null; winner: PlayerRecord | null; }
+export interface TournamentDrawRecord { id: string; tournamentId: string; eventId: string; format: 'Knockout' | 'RoundRobin'; status: string; generatedAt: string; canEditRoundOne: boolean; standings: { player: PlayerRecord; played: number; wins: number; losses: number; gamesFor: number; gamesAgainst: number; pointsFor: number; pointsAgainst: number }[]; matches: DrawMatch[]; }
+export interface ScoringPoint { id: string; gameNumber: number; rallyNumber: number; pointWinnerId: string; player1Score: number; player2Score: number; gameWinnerId: string | null; recordedAt: string; pointWinner: PlayerRecord | null; }
+export interface MatchScoring { drawId: string; match: DrawMatch; currentGameNumber: number; player1Score: number; player2Score: number; gamesPlayer1: number; gamesPlayer2: number; games: { gameNumber: number; player1Score: number; player2Score: number; winnerId: string }[]; points: ScoringPoint[]; }
+
+@Injectable({ providedIn: 'root' })
+export class TournamentEventsService {
+  private readonly http = inject(HttpClient);
+  private path(tournamentId: string, eventId: string) { return `${API}/tournaments/${tournamentId}/events/${eventId}`; }
+  registrations(tournamentId: string, eventId: string) { return this.http.get<EventRegistration[]>(`${this.path(tournamentId, eventId)}/registrations`); }
+  register(tournamentId: string, eventId: string, playerId: string, seed?: number) { return this.http.post<EventRegistration>(`${this.path(tournamentId, eventId)}/registrations`, { playerId, seed }); }
+  withdraw(tournamentId: string, eventId: string, playerId: string) { return this.http.delete(`${this.path(tournamentId, eventId)}/registrations/${playerId}`); }
+  getDraw(tournamentId: string, eventId: string) { return this.http.get<TournamentDrawRecord>(`${this.path(tournamentId, eventId)}/draw`); }
+  generate(tournamentId: string, eventId: string) { return this.http.post<TournamentDrawRecord>(`${this.path(tournamentId, eventId)}/draw`, {}); }
+  swapPlayers(tournamentId: string, eventId: string, player1Id: string, player2Id: string) { return this.http.patch<TournamentDrawRecord>(`${this.path(tournamentId, eventId)}/draw/swap`, { player1Id, player2Id }); }
+  result(tournamentId: string, eventId: string, matchId: string, winnerId: string, score: string, status: 'Complete' | 'Walkover' | 'Retired' = 'Complete') {
+    return this.http.patch<TournamentDrawRecord>(`${this.path(tournamentId, eventId)}/matches/${matchId}/result`, { winnerId, score, status });
+  }
+  scoring(tournamentId: string, eventId: string, matchId: string) { return this.http.get<MatchScoring>(`${this.path(tournamentId, eventId)}/matches/${matchId}/scoring`); }
+  point(tournamentId: string, eventId: string, matchId: string, pointWinnerId: string) { return this.http.post<MatchScoring>(`${this.path(tournamentId, eventId)}/matches/${matchId}/points`, { pointWinnerId }); }
+  undoLastPoint(tournamentId: string, eventId: string, matchId: string) { return this.http.delete<MatchScoring>(`${this.path(tournamentId, eventId)}/matches/${matchId}/points/last`); }
+}

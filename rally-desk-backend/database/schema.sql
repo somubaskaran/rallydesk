@@ -1,0 +1,209 @@
+-- Rally Desk schema for MySQL 8+ and current MariaDB releases.
+-- Create/select the rallydesk database in phpMyAdmin, then import this file.
+
+CREATE TABLE IF NOT EXISTS app_users (
+  id char(36) NOT NULL,
+  email varchar(254) NOT NULL,
+  passwordHash varchar(255) NOT NULL,
+  displayName varchar(120) NOT NULL,
+  active boolean NOT NULL DEFAULT true,
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_app_users_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS roles (
+  id char(36) NOT NULL,
+  code varchar(40) NOT NULL,
+  name varchar(80) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_roles_code (code),
+  UNIQUE KEY uq_roles_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_roles (
+  userId char(36) NOT NULL,
+  roleId char(36) NOT NULL,
+  PRIMARY KEY (userId, roleId),
+  CONSTRAINT fk_user_roles_user FOREIGN KEY (userId) REFERENCES app_users(id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_roles_role FOREIGN KEY (roleId) REFERENCES roles(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO roles (id, code, name) VALUES
+  (UUID(), 'admin', 'Admin'),
+  (UUID(), 'organizer', 'Organizer'),
+  (UUID(), 'manager', 'Manager'),
+  (UUID(), 'receptionist', 'Receptionist'),
+  (UUID(), 'coach', 'Coach'),
+  (UUID(), 'umpire', 'Umpire'),
+  (UUID(), 'referee', 'Referee'),
+  (UUID(), 'player', 'Player')
+ON DUPLICATE KEY UPDATE name = VALUES(name);
+
+CREATE TABLE IF NOT EXISTS tournament (
+  id char(36) NOT NULL,
+  name varchar(255) NOT NULL,
+  venue varchar(255) NOT NULL,
+  startDate date NOT NULL,
+  endDate date NOT NULL,
+  registrationDeadline date NOT NULL,
+  status varchar(20) NOT NULL DEFAULT 'draft',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_tournament_start_date (startDate)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tournament_event (
+  id char(36) NOT NULL,
+  name varchar(255) NOT NULL,
+  ageGroup varchar(255) NOT NULL,
+  format varchar(20) NOT NULL DEFAULT 'Knockout',
+  entryFee int NOT NULL,
+  maxEntries int NOT NULL,
+  tournamentId char(36) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_tournament_event_tournament (tournamentId),
+  CONSTRAINT fk_tournament_event_tournament FOREIGN KEY (tournamentId) REFERENCES tournament(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS players (
+  id char(36) NOT NULL,
+  name varchar(120) NOT NULL,
+  club varchar(120) NOT NULL DEFAULT '',
+  phone varchar(30) NOT NULL DEFAULT '',
+  category varchar(60) NOT NULL DEFAULT 'Men''s singles',
+  ageGroup varchar(30) NOT NULL DEFAULT 'Open',
+  skillLevel varchar(30) NOT NULL DEFAULT 'Intermediate',
+  playingHand varchar(10) NOT NULL DEFAULT 'Right',
+  membership varchar(20) NOT NULL DEFAULT 'Active',
+  coach varchar(120) NOT NULL DEFAULT '',
+  membershipExpiresAt date NULL,
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_players_name (name),
+  KEY idx_players_membership (membership)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tournament_registrations (
+  id char(36) NOT NULL,
+  tournamentId char(36) NOT NULL,
+  eventId char(36) NOT NULL,
+  playerId char(36) NOT NULL,
+  seed int NULL,
+  status varchar(20) NOT NULL DEFAULT 'Registered',
+  registeredAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_registration_event_player (eventId, playerId),
+  KEY idx_registration_tournament_event (tournamentId, eventId),
+  CONSTRAINT fk_registration_tournament FOREIGN KEY (tournamentId) REFERENCES tournament(id) ON DELETE CASCADE,
+  CONSTRAINT fk_registration_event FOREIGN KEY (eventId) REFERENCES tournament_event(id) ON DELETE CASCADE,
+  CONSTRAINT fk_registration_player FOREIGN KEY (playerId) REFERENCES players(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tournament_draws (
+  id char(36) NOT NULL,
+  tournamentId char(36) NOT NULL,
+  eventId char(36) NOT NULL,
+  format varchar(20) NOT NULL DEFAULT 'Knockout',
+  status varchar(20) NOT NULL DEFAULT 'Active',
+  generatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_tournament_draw_event (eventId),
+  CONSTRAINT fk_draw_tournament FOREIGN KEY (tournamentId) REFERENCES tournament(id) ON DELETE CASCADE,
+  CONSTRAINT fk_draw_event FOREIGN KEY (eventId) REFERENCES tournament_event(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tournament_matches (
+  id char(36) NOT NULL,
+  drawId char(36) NOT NULL,
+  roundNumber int NOT NULL,
+  matchNumber int NOT NULL,
+  player1Id char(36) NULL,
+  player2Id char(36) NULL,
+  winnerId char(36) NULL,
+  score text NULL,
+  status varchar(20) NOT NULL DEFAULT 'Waiting',
+  court varchar(60) NULL,
+  scheduledAt datetime NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY idx_draw_match_round (drawId, roundNumber, matchNumber),
+  CONSTRAINT fk_match_draw FOREIGN KEY (drawId) REFERENCES tournament_draws(id) ON DELETE CASCADE,
+  CONSTRAINT fk_match_player1 FOREIGN KEY (player1Id) REFERENCES players(id) ON DELETE SET NULL,
+  CONSTRAINT fk_match_player2 FOREIGN KEY (player2Id) REFERENCES players(id) ON DELETE SET NULL,
+  CONSTRAINT fk_match_winner FOREIGN KEY (winnerId) REFERENCES players(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tournament_match_points (
+  id char(36) NOT NULL,
+  matchId char(36) NOT NULL,
+  gameNumber int NOT NULL,
+  rallyNumber int NOT NULL,
+  pointWinnerId char(36) NOT NULL,
+  player1Score int NOT NULL,
+  player2Score int NOT NULL,
+  gameWinnerId char(36) NULL,
+  recordedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY idx_match_point_order (matchId, gameNumber, rallyNumber),
+  CONSTRAINT fk_point_match FOREIGN KEY (matchId) REFERENCES tournament_matches(id) ON DELETE CASCADE,
+  CONSTRAINT fk_point_winner FOREIGN KEY (pointWinnerId) REFERENCES players(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_point_game_winner FOREIGN KEY (gameWinnerId) REFERENCES players(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS court_bookings (
+  id char(36) NOT NULL,
+  court varchar(60) NOT NULL,
+  bookingDate date NOT NULL,
+  startTime time NOT NULL,
+  endTime time NOT NULL,
+  customer varchar(120) NOT NULL,
+  status varchar(20) NOT NULL DEFAULT 'Booked',
+  price decimal(10,2) NOT NULL DEFAULT 0,
+  paymentMethod varchar(20) NOT NULL DEFAULT 'Unpaid',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_court_bookings_date_court (bookingDate, court),
+  KEY idx_court_booking_slot (court, bookingDate, startTime, endTime)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coaching_batches (
+  id char(36) NOT NULL,
+  name varchar(120) NOT NULL,
+  coach varchar(120) NOT NULL,
+  schedule varchar(160) NOT NULL,
+  enrolled int NOT NULL DEFAULT 0,
+  capacity int NOT NULL DEFAULT 20,
+  status varchar(20) NOT NULL DEFAULT 'Active',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_coaching_batches_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS inventory_items (
+  id char(36) NOT NULL,
+  name varchar(120) NOT NULL,
+  kind varchar(20) NOT NULL DEFAULT 'Stock',
+  quantity int NOT NULL DEFAULT 0,
+  reorderAt int NOT NULL DEFAULT 5,
+  unitPrice decimal(10,2) NOT NULL DEFAULT 0,
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_inventory_items_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS finance_entries (
+  id char(36) NOT NULL,
+  description varchar(160) NOT NULL,
+  amount decimal(12,2) NOT NULL,
+  kind varchar(20) NOT NULL,
+  method varchar(20) NOT NULL,
+  entryDate date NOT NULL,
+  status varchar(30) NOT NULL DEFAULT 'Recorded',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_finance_entries_date (entryDate)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
