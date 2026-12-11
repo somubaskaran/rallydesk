@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 
-export type Role = 'Admin' | 'Organizer' | 'Umpire' | 'Referee';
+export type Role = 'Admin' | 'Organizer' | 'Manager' | 'Receptionist' | 'Coach' | 'Umpire' | 'Referee' | 'Player';
 export interface Player { id: number; name: string; club: string; category: string; phone?: string; ageGroup?: string; skillLevel?: string; playingHand?: string; membership?: string; coach?: string; }
 export interface Match { p1: number | null; p2: number | null; w: 0 | 1 | 2; score: string; bye: boolean; }
 export interface ModuleFlag { key: string; name: string; desc: string; on: boolean; rows: string[][]; }
@@ -11,8 +11,7 @@ export interface FinanceEntry { id: number; description: string; amount: number;
 
 @Injectable({ providedIn: 'root' })
 export class Store {
-  readonly roles: Role[] = ['Admin', 'Organizer', 'Umpire', 'Referee'];
-  readonly role = signal<Role>('Admin');
+  readonly role = signal<Role>('Player');
 
   readonly players = signal<Player[]>(
     [['Arjun Rao', 'Chennai Smashers'], ['Karthik S', 'Marina BC'], ['Vikram Iyer', 'Adyar Club'],
@@ -40,7 +39,7 @@ export class Store {
   readonly modules = signal<ModuleFlag[]>([
     { key: 'courts', name: 'Court bookings', desc: 'Hourly slots, peak pricing, walk-ins', on: false,
       rows: [['Court 1', '6:00–7:00 pm', 'Booked'], ['Court 2', '6:00–7:00 pm', 'Open'], ['Court 3', '7:00–8:00 pm', 'Maintenance']] },
-    { key: 'coaching', name: 'Coaching batches', desc: 'Batches, coaches, attendance', on: false,
+    { key: 'coaching', name: 'Coaching', desc: 'Batches, students, coaching plans and fees', on: false,
       rows: [['Juniors U-13', 'Mon/Wed 5:00 pm', '12 enrolled'], ['Adults beginner', 'Sat 7:00 am', '8 enrolled']] },
     { key: 'inventory', name: 'Shuttle and equipment stock', desc: 'Stock levels, rentals, reorder alerts', on: false,
       rows: [['Feather shuttles (tube)', '24 in stock', 'Reorder at 10'], ['Rental rackets', '6 available', '2 out']] },

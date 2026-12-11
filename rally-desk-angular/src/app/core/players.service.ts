@@ -6,6 +6,7 @@ export interface PlayerRecord {
   id: string;
   name: string;
   club: string;
+  email: string;
   phone: string;
   category: string;
   ageGroup: string;

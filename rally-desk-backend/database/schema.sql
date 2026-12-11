@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS players (
   id char(36) NOT NULL,
   name varchar(120) NOT NULL,
   club varchar(120) NOT NULL DEFAULT '',
+  email varchar(254) NOT NULL DEFAULT '',
   phone varchar(30) NOT NULL DEFAULT '',
   category varchar(60) NOT NULL DEFAULT 'Men''s singles',
   ageGroup varchar(30) NOT NULL DEFAULT 'Open',
@@ -91,15 +92,18 @@ CREATE TABLE IF NOT EXISTS tournament_registrations (
   tournamentId char(36) NOT NULL,
   eventId char(36) NOT NULL,
   playerId char(36) NOT NULL,
+  partnerPlayerId char(36) NULL,
   seed int NULL,
   status varchar(20) NOT NULL DEFAULT 'Registered',
+  paymentStatus varchar(20) NOT NULL DEFAULT 'Pending',
   registeredAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   UNIQUE KEY uq_registration_event_player (eventId, playerId),
   KEY idx_registration_tournament_event (tournamentId, eventId),
   CONSTRAINT fk_registration_tournament FOREIGN KEY (tournamentId) REFERENCES tournament(id) ON DELETE CASCADE,
   CONSTRAINT fk_registration_event FOREIGN KEY (eventId) REFERENCES tournament_event(id) ON DELETE CASCADE,
-  CONSTRAINT fk_registration_player FOREIGN KEY (playerId) REFERENCES players(id) ON DELETE RESTRICT
+  CONSTRAINT fk_registration_player FOREIGN KEY (playerId) REFERENCES players(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_registration_partner FOREIGN KEY (partnerPlayerId) REFERENCES players(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS tournament_draws (
@@ -121,17 +125,26 @@ CREATE TABLE IF NOT EXISTS tournament_matches (
   roundNumber int NOT NULL,
   matchNumber int NOT NULL,
   player1Id char(36) NULL,
+  player1PartnerId char(36) NULL,
   player2Id char(36) NULL,
+  player2PartnerId char(36) NULL,
   winnerId char(36) NULL,
   score text NULL,
   status varchar(20) NOT NULL DEFAULT 'Waiting',
+  bestOf int NOT NULL DEFAULT 3,
+  pointsToWin int NOT NULL DEFAULT 21,
+  assignedOfficialName varchar(120) NULL,
+  setupConfirmed boolean NOT NULL DEFAULT false,
+  startedAt datetime NULL,
   court varchar(60) NULL,
   scheduledAt datetime NULL,
   PRIMARY KEY (id),
   UNIQUE KEY idx_draw_match_round (drawId, roundNumber, matchNumber),
   CONSTRAINT fk_match_draw FOREIGN KEY (drawId) REFERENCES tournament_draws(id) ON DELETE CASCADE,
   CONSTRAINT fk_match_player1 FOREIGN KEY (player1Id) REFERENCES players(id) ON DELETE SET NULL,
+  CONSTRAINT fk_match_player1_partner FOREIGN KEY (player1PartnerId) REFERENCES players(id) ON DELETE SET NULL,
   CONSTRAINT fk_match_player2 FOREIGN KEY (player2Id) REFERENCES players(id) ON DELETE SET NULL,
+  CONSTRAINT fk_match_player2_partner FOREIGN KEY (player2PartnerId) REFERENCES players(id) ON DELETE SET NULL,
   CONSTRAINT fk_match_winner FOREIGN KEY (winnerId) REFERENCES players(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -181,6 +194,22 @@ CREATE TABLE IF NOT EXISTS coaching_batches (
   updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   KEY idx_coaching_batches_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coaching_enrollments (
+  id char(36) NOT NULL,
+  batchId char(36) NOT NULL,
+  playerId char(36) NOT NULL,
+  enrolledAt date NOT NULL,
+  monthlyFee decimal(10,2) NOT NULL DEFAULT 0,
+  paymentStatus varchar(20) NOT NULL DEFAULT 'Pending',
+  notes varchar(500) NOT NULL DEFAULT '',
+  status varchar(20) NOT NULL DEFAULT 'Active',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_coaching_enrollment_batch_player (batchId, playerId),
+  CONSTRAINT fk_coaching_enrollment_batch FOREIGN KEY (batchId) REFERENCES coaching_batches(id) ON DELETE CASCADE,
+  CONSTRAINT fk_coaching_enrollment_player FOREIGN KEY (playerId) REFERENCES players(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS inventory_items (

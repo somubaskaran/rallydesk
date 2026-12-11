@@ -1,28 +1,28 @@
 # Rally Desk (Angular frontend)
 
-Badminton tournament ERP prototype. Tournament features are enabled by default;
-court bookings, coaching, inventory and finance can be enabled by a super admin.
+Badminton tournament ERP frontend. It uses the NestJS API for tournament,
+player, authentication, and role assignment features.
 
 ## Run
 
-```sh
-npm install
-npm start
+Start the MySQL database and backend API first. Then run:
+
+```powershell
+npm.cmd install
+npm.cmd start
 ```
 
-The frontend runs at http://localhost:4200. Tournament records use the NestJS
-API described in `../rally-desk-backend/README.md`.
+Open `http://localhost:4200/login`. On a database with no users, the login
+screen offers one-time initial Admin setup. Admins can create user accounts
+and assign roles in **Modules and users**. Backend/database setup is described
+in `../rally-desk-backend/README.md`.
 
 ## Project layout
 
-- `src/app/core/store.ts`: demo data, browser persistence, and operational rules.
+- `src/app/core/auth.service.ts`: login session, token, and assigned-role switching.
 - `src/app/core/guards.ts`: hides disabled service routes.
 - `src/app/features/`: lazy-loaded dashboard, player, tournament and operations screens.
 
-## Prototype data boundary
-
-Player profiles, tournaments, event registrations, draws and matches use the
-MySQL/MariaDB API. Court bookings, coaching batches, inventory and finance
-entries remain demo records stored in the browser that created them. This prototype does not yet provide production
-authentication, database-backed operations, payment processing, or notification
-providers. Configure and implement those before using it for live club operations.
+Court bookings, coaching batches, inventory, and finance entries currently
+remain browser-local demo records. Payment and notification providers are not
+connected.

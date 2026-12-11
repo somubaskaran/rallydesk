@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
 
 export class BookingDto {
   @IsString() @IsNotEmpty() @MaxLength(60) court: string;
@@ -19,6 +19,15 @@ export class CoachingBatchDto {
   @IsOptional() @Type(() => Number) @IsInt() @Min(0) enrolled?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(500) capacity?: number;
   @IsOptional() @IsIn(['Active', 'Inactive']) status?: 'Active' | 'Inactive';
+}
+
+export class CoachingEnrollmentDto {
+  @IsUUID() batchId: string;
+  @IsUUID() playerId: string;
+  @IsDateString() enrolledAt: string;
+  @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) monthlyFee: number;
+  @IsIn(['Pending', 'Paid', 'Waived']) paymentStatus: 'Pending' | 'Paid' | 'Waived';
+  @IsOptional() @IsString() @MaxLength(500) notes?: string;
 }
 
 export class InventoryItemDto {

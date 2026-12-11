@@ -6,6 +6,7 @@ export class Player {
   @PrimaryColumn('char', { length: 36 }) id: string;
   @Column({ length: 120 }) name: string;
   @Column({ length: 120, default: '' }) club: string;
+  @Column({ length: 254, default: '' }) email: string;
   @Column({ length: 30, default: '' }) phone: string;
   @Column({ length: 60, default: "Men's singles" }) category: string;
   @Column({ length: 30, default: 'Open' }) ageGroup: string;

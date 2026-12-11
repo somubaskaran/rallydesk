@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Player } from '../players/player.entity';
 import { Tournament, TournamentEvent } from './tournament.entity';
-import { MatchPointDto, MatchResultDto, RegistrationDto } from './tournament.dto';
+import { MatchPointDto, MatchResultDto, MatchSetupDto, RegistrationDto } from './tournament.dto';
 import { TournamentDraw, TournamentMatch, TournamentMatchPoint, TournamentRegistration } from './draw.entity';
 
 @Injectable()
@@ -32,8 +32,9 @@ export class TournamentDrawService {
     await this.eventFor(tournamentId, eventId);
     const registrations = await this.registrations.find({ where: { tournamentId, eventId, status: 'Registered' } });
     registrations.sort((a, b) => (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER) || a.registeredAt.getTime() - b.registeredAt.getTime());
-    const players = await this.players.findBy(registrations.map((r) => ({ id: r.playerId })));
-    return registrations.map((registration) => ({ ...registration, player: players.find((p) => p.id === registration.playerId) ?? null }));
+    const playerIds = [...new Set(registrations.flatMap((registration) => [registration.playerId, registration.partnerPlayerId].filter((id): id is string => !!id)))];
+    const players = playerIds.length ? await this.players.findBy(playerIds.map((id) => ({ id }))) : [];
+    return registrations.map((registration) => ({ ...registration, player: players.find((p) => p.id === registration.playerId) ?? null, partner: players.find((p) => p.id === registration.partnerPlayerId) ?? null }));
   }
 
   async registerPlayer(tournamentId: string, eventId: string, dto: RegistrationDto) {
@@ -45,9 +46,18 @@ export class TournamentDrawService {
       if (tournament.status !== 'open') throw new ConflictException('This tournament is not open for registration.');
       if (tournament.registrationDeadline < new Date().toISOString().slice(0, 10)) throw new ConflictException('Registration for this tournament has closed.');
     }
-    if (!(await this.players.findOneBy({ id: dto.playerId }))) throw new NotFoundException('Player not found.');
+    const isDoubles = /doubles/i.test(event.name);
+    if (isDoubles && !dto.partnerPlayerId) throw new BadRequestException('Select two players for a doubles entry.');
+    if (!isDoubles && dto.partnerPlayerId) throw new BadRequestException('Singles events accept one player per entry.');
+    if (dto.partnerPlayerId === dto.playerId) throw new BadRequestException('Choose two different players for a doubles team.');
+    const playerIds = [dto.playerId, dto.partnerPlayerId].filter((id): id is string => !!id);
+    const foundPlayers = await this.players.findBy(playerIds.map((id) => ({ id })));
+    if (foundPlayers.length !== playerIds.length) throw new NotFoundException('One or more selected players were not found.');
     const existing = await this.registrations.findOneBy({ tournamentId, eventId, playerId: dto.playerId });
     if (existing?.status === 'Registered') throw new ConflictException('This player is already registered for this event.');
+    const activeRegistrations = await this.registrations.find({ where: { tournamentId, eventId, status: 'Registered' } });
+    const participantIds = new Set(activeRegistrations.filter((registration) => registration.id !== existing?.id).flatMap((registration) => [registration.playerId, registration.partnerPlayerId].filter((id): id is string => !!id)));
+    if (playerIds.some((id) => participantIds.has(id))) throw new ConflictException('A selected player is already registered in this event, either alone or in another team.');
     if (dto.seed && await this.registrations.findOneBy({ tournamentId, eventId, seed: dto.seed, status: 'Registered' })) {
       throw new ConflictException('That seed is already assigned to another player in this event.');
     }
@@ -56,9 +66,10 @@ export class TournamentDrawService {
     if (existing) {
       existing.status = 'Registered';
       existing.seed = dto.seed ?? null;
+      existing.partnerPlayerId = dto.partnerPlayerId ?? null;
       return this.registrations.save(existing);
     }
-    return this.registrations.save(this.registrations.create({ tournamentId, eventId, playerId: dto.playerId, seed: dto.seed ?? null, status: 'Registered' }));
+    return this.registrations.save(this.registrations.create({ tournamentId, eventId, playerId: dto.playerId, partnerPlayerId: dto.partnerPlayerId ?? null, seed: dto.seed ?? null, status: 'Registered', paymentStatus: 'Pending' }));
   }
 
   async withdrawPlayer(tournamentId: string, eventId: string, playerId: string) {
@@ -71,12 +82,20 @@ export class TournamentDrawService {
     return this.registrations.save(registration);
   }
 
+  async updateRegistrationPayment(tournamentId: string, eventId: string, registrationId: string, paymentStatus: TournamentRegistration['paymentStatus']) {
+    await this.eventFor(tournamentId, eventId);
+    const registration = await this.registrations.findOneBy({ id: registrationId, tournamentId, eventId, status: 'Registered' });
+    if (!registration) throw new NotFoundException('Active tournament registration not found.');
+    registration.paymentStatus = paymentStatus;
+    return this.registrations.save(registration);
+  }
+
   async getDraw(tournamentId: string, eventId: string) {
     await this.eventFor(tournamentId, eventId);
     const draw = await this.draws.findOneBy({ tournamentId, eventId });
     if (!draw) throw new NotFoundException('No draw exists for this event yet.');
     const matches = await this.matches.find({ where: { drawId: draw.id }, order: { roundNumber: 'ASC', matchNumber: 'ASC' } });
-    const ids = [...new Set(matches.flatMap((m) => [m.player1Id, m.player2Id, m.winnerId]).filter((id): id is string => !!id))];
+    const ids = [...new Set(matches.flatMap((m) => [m.player1Id, m.player1PartnerId, m.player2Id, m.player2PartnerId, m.winnerId]).filter((id): id is string => !!id))];
     const players = ids.length ? await this.players.findBy(ids.map((id) => ({ id }))) : [];
     const firstRound = matches.filter((match) => match.roundNumber === 1);
     const editableMatches = draw.format === 'RoundRobin' ? matches : firstRound;
@@ -87,7 +106,7 @@ export class TournamentDrawService {
       }
     }
     const standings = draw.format === 'RoundRobin' ? await this.roundRobinStandings(matches, players) : [];
-    return { ...draw, canEditRoundOne, standings, matches: matches.map((match) => ({ ...match, player1: players.find((p) => p.id === match.player1Id) ?? null, player2: players.find((p) => p.id === match.player2Id) ?? null, winner: players.find((p) => p.id === match.winnerId) ?? null })) };
+    return { ...draw, canEditRoundOne, standings, matches: matches.map((match) => ({ ...match, player1: players.find((p) => p.id === match.player1Id) ?? null, player1Partner: players.find((p) => p.id === match.player1PartnerId) ?? null, player2: players.find((p) => p.id === match.player2Id) ?? null, player2Partner: players.find((p) => p.id === match.player2PartnerId) ?? null, winner: players.find((p) => p.id === match.winnerId) ?? null })) };
   }
 
   async generateDraw(tournamentId: string, eventId: string) {
@@ -115,7 +134,9 @@ export class TournamentDrawService {
           const player1Id = circle[i];
           const player2Id = circle[size - 1 - i];
           if (!player1Id || !player2Id) continue;
-          fixtures.push(this.matches.create({ drawId: draw.id, roundNumber: round, matchNumber: ++matchNumber, player1Id, player2Id, winnerId: null, score: null, status: 'Ready', court: null, scheduledAt: null }));
+          const registration1 = registrations.find((registration) => registration.playerId === player1Id);
+          const registration2 = registrations.find((registration) => registration.playerId === player2Id);
+          fixtures.push(this.matches.create({ drawId: draw.id, roundNumber: round, matchNumber: ++matchNumber, player1Id, player1PartnerId: registration1?.partnerPlayerId ?? null, player2Id, player2PartnerId: registration2?.partnerPlayerId ?? null, winnerId: null, score: null, status: 'Ready', court: null, scheduledAt: null }));
         }
         circle.splice(1, 0, circle.pop()!);
       }
@@ -141,7 +162,9 @@ export class TournamentDrawService {
           roundNumber: round,
           matchNumber,
           player1Id: round === 1 ? slots[(matchNumber - 1) * 2] : null,
+          player1PartnerId: round === 1 ? registrations.find((registration) => registration.playerId === slots[(matchNumber - 1) * 2])?.partnerPlayerId ?? null : null,
           player2Id: round === 1 ? slots[(matchNumber - 1) * 2 + 1] : null,
+          player2PartnerId: round === 1 ? registrations.find((registration) => registration.playerId === slots[(matchNumber - 1) * 2 + 1])?.partnerPlayerId ?? null : null,
           winnerId: null,
           score: null,
           status: 'Waiting',
@@ -184,10 +207,15 @@ export class TournamentDrawService {
     const secondSide: 'player1Id' | 'player2Id' = secondMatch.player1Id === secondPlayerId ? 'player1Id' : 'player2Id';
     firstMatch[firstSide] = secondPlayerId;
     secondMatch[secondSide] = firstPlayerId;
+    const firstPartnerField = firstSide === 'player1Id' ? 'player1PartnerId' : 'player2PartnerId';
+    const secondPartnerField = secondSide === 'player1Id' ? 'player1PartnerId' : 'player2PartnerId';
+    const firstPartner = firstMatch[firstPartnerField];
+    firstMatch[firstPartnerField] = secondMatch[secondPartnerField];
+    secondMatch[secondPartnerField] = firstPartner;
 
     // Reset round one's automatic byes and downstream placeholders from the updated slots.
     for (const match of matches.filter((row) => row.roundNumber > 1)) {
-      match.player1Id = null; match.player2Id = null; match.winnerId = null; match.score = null; match.status = 'Waiting';
+      match.player1Id = null; match.player1PartnerId = null; match.player2Id = null; match.player2PartnerId = null; match.winnerId = null; match.score = null; match.status = 'Waiting';
     }
     for (const match of firstRound) {
       match.winnerId = null; match.score = null;
@@ -236,9 +264,10 @@ export class TournamentDrawService {
     if (!draw) throw new NotFoundException('Generate the event draw first.');
     const match = await this.matches.findOneBy({ id: matchId, drawId: draw.id });
     if (!match) throw new NotFoundException('Match not found in this event draw.');
-    if (match.status !== 'Ready') throw new ConflictException('Only a ready match can receive a result.');
+    if (dto.status === 'Complete') throw new BadRequestException('Record the match point by point in the scoring console to complete it.');
+    if (dto.status === 'Walkover' && match.status !== 'Ready') throw new ConflictException('A walkover can only be recorded before the match starts.');
+    if (dto.status === 'Retired' && match.status !== 'InProgress') throw new ConflictException('Start the match before recording a retirement.');
     if (dto.winnerId !== match.player1Id && dto.winnerId !== match.player2Id) throw new BadRequestException('The winner must be one of the players in this match.');
-    if (dto.status === 'Complete' && !dto.score?.trim()) throw new BadRequestException('Enter a score for a completed match.');
     const rows = await this.matches.findBy({ drawId: draw.id });
     const current = rows.find((row) => row.id === match.id);
     if (!current) throw new NotFoundException('Match not found in this event draw.');
@@ -258,10 +287,32 @@ export class TournamentDrawService {
     return this.getDraw(tournamentId, eventId);
   }
 
+  async configureMatch(tournamentId: string, eventId: string, matchId: string, dto: MatchSetupDto) {
+    const { match } = await this.matchFor(tournamentId, eventId, matchId);
+    if (match.status !== 'Ready') throw new ConflictException('Match setup can only be changed before the match starts.');
+    if (await this.points.countBy({ matchId })) throw new ConflictException('Match setup cannot change after scoring has started.');
+    match.bestOf = dto.bestOf;
+    match.pointsToWin = dto.pointsToWin;
+    match.assignedOfficialName = dto.assignedOfficialName.trim();
+    match.setupConfirmed = true;
+    await this.matches.save(match);
+    return this.getScoring(tournamentId, eventId, matchId);
+  }
+
+  async startMatch(tournamentId: string, eventId: string, matchId: string) {
+    const { match } = await this.matchFor(tournamentId, eventId, matchId);
+    if (match.status !== 'Ready') throw new ConflictException('Only a ready match can be started.');
+    if (!match.setupConfirmed || !match.assignedOfficialName?.trim()) throw new ConflictException('The Admin or Organizer must confirm match format and assign an official before start.');
+    match.status = 'InProgress';
+    match.startedAt = new Date();
+    await this.matches.save(match);
+    return this.getScoring(tournamentId, eventId, matchId);
+  }
+
   async getScoring(tournamentId: string, eventId: string, matchId: string) {
     const { draw, match } = await this.matchFor(tournamentId, eventId, matchId);
     const points = await this.points.find({ where: { matchId }, order: { gameNumber: 'ASC', rallyNumber: 'ASC' } });
-    const playerIds = [...new Set([match.player1Id, match.player2Id, ...points.map((p) => p.pointWinnerId)].filter((id): id is string => !!id))];
+    const playerIds = [...new Set([match.player1Id, match.player1PartnerId, match.player2Id, match.player2PartnerId, ...points.map((p) => p.pointWinnerId)].filter((id): id is string => !!id))];
     const players = playerIds.length ? await this.players.findBy(playerIds.map((id) => ({ id }))) : [];
     const games = points.filter((point) => point.gameWinnerId).map((point) => ({ gameNumber: point.gameNumber, player1Score: point.player1Score, player2Score: point.player2Score, winnerId: point.gameWinnerId }));
     const currentGameNumber = match.status === 'Complete' ? (points.at(-1)?.gameNumber ?? 1) : games.length + 1;
@@ -271,7 +322,7 @@ export class TournamentDrawService {
     const gamesPlayer2 = games.filter((game) => game.winnerId === match.player2Id).length;
     return {
       drawId: draw.id,
-      match: { ...match, player1: players.find((player) => player.id === match.player1Id) ?? null, player2: players.find((player) => player.id === match.player2Id) ?? null, winner: players.find((player) => player.id === match.winnerId) ?? null },
+      match: { ...match, player1: players.find((player) => player.id === match.player1Id) ?? null, player1Partner: players.find((player) => player.id === match.player1PartnerId) ?? null, player2: players.find((player) => player.id === match.player2Id) ?? null, player2Partner: players.find((player) => player.id === match.player2PartnerId) ?? null, winner: players.find((player) => player.id === match.winnerId) ?? null },
       currentGameNumber,
       player1Score: last?.player1Score ?? 0,
       player2Score: last?.player2Score ?? 0,
@@ -284,19 +335,21 @@ export class TournamentDrawService {
 
   async recordPoint(tournamentId: string, eventId: string, matchId: string, dto: MatchPointDto) {
     const { draw, match } = await this.matchFor(tournamentId, eventId, matchId);
-    if (match.status !== 'Ready') throw new ConflictException('Only a ready match can be point-scored.');
+    if (match.status !== 'InProgress') throw new ConflictException('The assigned official must start the configured match before entering points.');
     if (dto.pointWinnerId !== match.player1Id && dto.pointWinnerId !== match.player2Id) throw new BadRequestException('The point winner must be a player in this match.');
     const previous = await this.points.find({ where: { matchId }, order: { gameNumber: 'ASC', rallyNumber: 'ASC' } });
     const completedGames = previous.filter((point) => point.gameWinnerId).length;
     const gameNumber = completedGames + 1;
-    if (gameNumber > 3) throw new ConflictException('The best-of-three match is already complete.');
+    if (gameNumber > match.bestOf) throw new ConflictException('This match has reached its configured number of games.');
     const currentGame = previous.filter((point) => point.gameNumber === gameNumber);
     const prior = currentGame.at(-1);
     const player1Score = (prior?.player1Score ?? 0) + (dto.pointWinnerId === match.player1Id ? 1 : 0);
     const player2Score = (prior?.player2Score ?? 0) + (dto.pointWinnerId === match.player2Id ? 1 : 0);
     const high = Math.max(player1Score, player2Score);
     const lead = Math.abs(player1Score - player2Score);
-    const gameWinnerId = high >= 30 ? (player1Score > player2Score ? match.player1Id : match.player2Id) : high >= 21 && lead >= 2 ? (player1Score > player2Score ? match.player1Id : match.player2Id) : null;
+    const gameWinnerId = high >= 30 || (high >= match.pointsToWin && lead >= 2)
+      ? (player1Score > player2Score ? match.player1Id : match.player2Id)
+      : null;
     const point = await this.points.save(this.points.create({
       matchId, gameNumber, rallyNumber: currentGame.length + 1, pointWinnerId: dto.pointWinnerId,
       player1Score, player2Score, gameWinnerId,
@@ -309,9 +362,10 @@ export class TournamentDrawService {
     const current = rows.find((row) => row.id === matchId);
     if (!current) throw new NotFoundException('Match not found in this event draw.');
     current.score = this.scoreSummary(allPoints);
-    if (gamesPlayer1 === 2 || gamesPlayer2 === 2) {
+    const gamesToWin = Math.ceil(match.bestOf / 2);
+    if (gamesPlayer1 === gamesToWin || gamesPlayer2 === gamesToWin) {
       current.status = 'Complete';
-      current.winnerId = gamesPlayer1 === 2 ? current.player1Id : current.player2Id;
+      current.winnerId = gamesPlayer1 === gamesToWin ? current.player1Id : current.player2Id;
       if (draw.format === 'Knockout') {
         this.advance(current, rows);
         const finalRound = Math.max(...rows.map((row) => row.roundNumber));
@@ -339,10 +393,11 @@ export class TournamentDrawService {
         if (next.winnerId || next.status === 'Complete' || await this.points.countBy({ matchId: next.id })) {
           throw new ConflictException('Cannot undo this match after the next match has started or finished.');
         }
-        if (current.matchNumber % 2 === 1) next.player1Id = null; else next.player2Id = null;
+        if (current.matchNumber % 2 === 1) { next.player1Id = null; next.player1PartnerId = null; }
+        else { next.player2Id = null; next.player2PartnerId = null; }
         next.status = 'Waiting';
       }
-      current.status = 'Ready';
+      current.status = 'InProgress';
       current.winnerId = null;
       draw.status = 'Active';
     }
@@ -364,8 +419,17 @@ export class TournamentDrawService {
   }
 
   private async roundRobinStandings(matches: TournamentMatch[], players: Player[]) {
-    const table = new Map<string, { player: Player; played: number; wins: number; losses: number; gamesFor: number; gamesAgainst: number; pointsFor: number; pointsAgainst: number }>();
-    for (const player of players) table.set(player.id, { player, played: 0, wins: 0, losses: 0, gamesFor: 0, gamesAgainst: 0, pointsFor: 0, pointsAgainst: 0 });
+    const table = new Map<string, { player: Player; teamName: string; played: number; wins: number; losses: number; gamesFor: number; gamesAgainst: number; pointsFor: number; pointsAgainst: number }>();
+    const playerById = new Map(players.map((player) => [player.id, player]));
+    for (const match of matches) {
+      for (const [playerId, partnerId] of [[match.player1Id, match.player1PartnerId], [match.player2Id, match.player2PartnerId]]) {
+        if (!playerId || table.has(playerId)) continue;
+        const player = playerById.get(playerId);
+        if (!player) continue;
+        const partner = partnerId ? playerById.get(partnerId) : undefined;
+        table.set(playerId, { player, teamName: partner ? `${player.name} / ${partner.name}` : player.name, played: 0, wins: 0, losses: 0, gamesFor: 0, gamesAgainst: 0, pointsFor: 0, pointsAgainst: 0 });
+      }
+    }
     const decided = matches.filter((match) => match.winnerId && ['Complete', 'Walkover', 'Retired'].includes(match.status));
     for (const match of decided) {
       const first = match.player1Id ? table.get(match.player1Id) : undefined;
@@ -401,8 +465,9 @@ export class TournamentDrawService {
     if (!match.winnerId) return;
     const next = all.find((m) => m.roundNumber === match.roundNumber + 1 && m.matchNumber === Math.ceil(match.matchNumber / 2));
     if (!next) return;
-    if (match.matchNumber % 2 === 1) next.player1Id = match.winnerId;
-    else next.player2Id = match.winnerId;
+    const winnerPartnerId = match.winnerId === match.player1Id ? match.player1PartnerId : match.player2PartnerId;
+    if (match.matchNumber % 2 === 1) { next.player1Id = match.winnerId; next.player1PartnerId = winnerPartnerId; }
+    else { next.player2Id = match.winnerId; next.player2PartnerId = winnerPartnerId; }
     next.status = next.player1Id && next.player2Id ? 'Ready' : 'Waiting';
   }
 

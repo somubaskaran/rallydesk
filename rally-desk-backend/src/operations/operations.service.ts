@@ -1,14 +1,17 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, LessThan, MoreThan, Repository } from 'typeorm';
-import { BookingDto, CoachingBatchDto, FinanceEntryDto, InventoryItemDto } from './operations.dto';
-import { CoachingBatch, CourtBooking, FinanceEntry, InventoryItem } from './operations.entity';
+import { BookingDto, CoachingBatchDto, CoachingEnrollmentDto, FinanceEntryDto, InventoryItemDto } from './operations.dto';
+import { CoachingBatch, CoachingEnrollment, CourtBooking, FinanceEntry, InventoryItem } from './operations.entity';
+import { Player } from '../players/player.entity';
 
 @Injectable()
 export class OperationsService {
   constructor(
     @InjectRepository(CourtBooking) private readonly bookings: Repository<CourtBooking>,
     @InjectRepository(CoachingBatch) private readonly batches: Repository<CoachingBatch>,
+    @InjectRepository(CoachingEnrollment) private readonly coachingEnrollments: Repository<CoachingEnrollment>,
+    @InjectRepository(Player) private readonly players: Repository<Player>,
     @InjectRepository(InventoryItem) private readonly inventory: Repository<InventoryItem>,
     @InjectRepository(FinanceEntry) private readonly finance: Repository<FinanceEntry>,
   ) {}
@@ -33,7 +36,19 @@ export class OperationsService {
     return this.bookings.save(booking);
   }
 
-  listBatches() { return this.batches.find({ order: { name: 'ASC' } }); }
+  async listBatches() {
+    const batches = await this.batches.find({ order: { name: 'ASC' } });
+    const enrollments = await this.coachingEnrollments.find({ where: { status: 'Active' }, order: { enrolledAt: 'ASC' } });
+    const playerIds = [...new Set(enrollments.map((enrollment) => enrollment.playerId))];
+    const players = playerIds.length ? await this.players.findBy(playerIds.map((id) => ({ id }))) : [];
+    return batches.map((batch) => {
+      const students = enrollments.filter((enrollment) => enrollment.batchId === batch.id).map((enrollment) => ({
+        ...enrollment,
+        student: players.find((player) => player.id === enrollment.playerId) ?? null,
+      }));
+      return { ...batch, enrolled: students.length, students };
+    });
+  }
   createBatch(dto: CoachingBatchDto) { return this.batches.save(this.batches.create(dto)); }
   async updateBatch(id: string, dto: CoachingBatchDto) {
     const batch = await this.batches.findOneBy({ id });
@@ -42,6 +57,32 @@ export class OperationsService {
     Object.assign(batch, dto);
     if (batch.enrolled > batch.capacity) throw new BadRequestException('Enrolled players cannot exceed capacity.');
     return this.batches.save(batch);
+  }
+
+  async enrollCoachingStudent(dto: CoachingEnrollmentDto) {
+    const [batch, player] = await Promise.all([
+      this.batches.findOneBy({ id: dto.batchId, status: 'Active' }),
+      this.players.findOneBy({ id: dto.playerId }),
+    ]);
+    if (!batch) throw new NotFoundException('Active coaching batch not found.');
+    if (!player) throw new NotFoundException('Student profile not found. Add the student in Players first.');
+    const duplicate = await this.coachingEnrollments.findOneBy({ batchId: batch.id, playerId: player.id, status: 'Active' });
+    if (duplicate) throw new ConflictException('This student is already enrolled in the selected batch.');
+    const enrolled = await this.coachingEnrollments.countBy({ batchId: batch.id, status: 'Active' });
+    if (enrolled >= batch.capacity) throw new ConflictException('This coaching batch has reached its capacity.');
+    const record = this.coachingEnrollments.create({
+      batchId: batch.id,
+      playerId: player.id,
+      enrolledAt: dto.enrolledAt,
+      monthlyFee: dto.monthlyFee.toFixed(2),
+      paymentStatus: dto.paymentStatus,
+      notes: dto.notes?.trim() ?? '',
+      status: 'Active',
+    });
+    await this.coachingEnrollments.save(record);
+    batch.enrolled = enrolled + 1;
+    await this.batches.save(batch);
+    return { ...record, student: player };
   }
 
   listInventory() { return this.inventory.find({ order: { name: 'ASC' } }); }

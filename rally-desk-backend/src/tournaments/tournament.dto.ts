@@ -25,7 +25,12 @@ export class TournamentDto {
 
 export class RegistrationDto {
   @IsUUID() playerId: string;
+  @IsOptional() @IsUUID() partnerPlayerId?: string;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) seed?: number;
+}
+
+export class RegistrationPaymentDto {
+  @IsIn(['Pending', 'Paid', 'Waived', 'Refunded']) paymentStatus: 'Pending' | 'Paid' | 'Waived' | 'Refunded';
 }
 
 export class MatchResultDto {
@@ -36,6 +41,12 @@ export class MatchResultDto {
 
 export class MatchPointDto {
   @IsUUID() pointWinnerId: string;
+}
+
+export class MatchSetupDto {
+  @Type(() => Number) @IsIn([1, 3, 5]) bestOf: 1 | 3 | 5;
+  @Type(() => Number) @IsIn([15, 21, 30]) pointsToWin: 15 | 21 | 30;
+  @IsString() @IsNotEmpty() @MaxLength(120) assignedOfficialName: string;
 }
 
 export class DrawSwapDto {

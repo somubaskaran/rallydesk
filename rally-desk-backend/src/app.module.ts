@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TournamentsModule } from './tournaments/tournaments.module';
 import { PlayersModule } from './players/players.module';
 import { OperationsModule } from './operations/operations.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { OperationsModule } from './operations/operations.module';
       autoLoadEntities: true,
       synchronize: process.env.DB_SYNCHRONIZE === 'true',
     }),
+    AuthModule,
     TournamentsModule,
     PlayersModule,
     OperationsModule,

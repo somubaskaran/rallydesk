@@ -2,7 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PlayerInput, PlayerRecord, PlayersService } from '../../core/players.service';
 
-const emptyPlayer = (): PlayerInput => ({ name: '', club: '', phone: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Intermediate', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
+const emptyPlayer = (): PlayerInput => ({ name: '', club: '', email: '', phone: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Intermediate', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
 
 @Component({
   selector: 'app-players',
@@ -14,6 +14,7 @@ const emptyPlayer = (): PlayerInput => ({ name: '', club: '', phone: '', categor
       <form class="row" (ngSubmit)="save()">
         <label class="field">Name<input name="name" [(ngModel)]="draft.name" required maxlength="120" placeholder="Player name"></label>
         <label class="field">Club<input name="club" [(ngModel)]="draft.club" maxlength="120" placeholder="Club"></label>
+        <label class="field">Email<input name="email" [(ngModel)]="draft.email" type="email" maxlength="254" placeholder="player@example.com"></label>
         <label class="field">Phone<input name="phone" [(ngModel)]="draft.phone" type="tel" maxlength="30" placeholder="Contact number"></label>
         <label class="field">Category<select name="category" [(ngModel)]="draft.category"><option>Men's singles</option><option>Women's singles</option><option>Men's doubles</option><option>Women's doubles</option><option>Mixed doubles</option></select></label>
         <label class="field">Age group<select name="ageGroup" [(ngModel)]="draft.ageGroup"><option>Open</option><option>U-13</option><option>U-15</option><option>U-17</option><option>35+</option><option>45+</option></select></label>
@@ -29,12 +30,12 @@ const emptyPlayer = (): PlayerInput => ({ name: '', club: '', phone: '', categor
       @if (players.error()) { <p class="err">{{ players.error() }}</p> }
       <span class="note">Players are stored in the MySQL database and can be registered for tournament events.</span>
     </div>
-    <div class="scroll"><table><thead><tr><th>Name</th><th>Club</th><th>Contact</th><th>Category</th><th>Age group</th><th>Level</th><th>Hand</th><th>Membership</th><th>Coach</th><th>Actions</th></tr></thead><tbody>
-      @for (p of players.rows(); track p.id) { <tr><td>{{ p.name }}</td><td>{{ p.club || '-' }}</td><td>{{ p.phone || '-' }}</td><td>{{ p.category }}</td><td>{{ p.ageGroup }}</td><td>{{ p.skillLevel }}</td><td>{{ p.playingHand }}</td><td><span class="badge" [class.open]="p.membership==='Active'">{{ p.membership }}</span></td><td>{{ p.coach || '-' }}</td><td class="actions"><button class="btn alt" [disabled]="busy()" (click)="edit(p)">Edit</button><button class="btn danger" [disabled]="busy()" (click)="delete(p)">Delete</button></td></tr> }
-      @empty { <tr><td colspan="10">No players found in the database yet.</td></tr> }
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Club</th><th>Email</th><th>Phone</th><th>Category</th><th>Age group</th><th>Level</th><th>Hand</th><th>Membership</th><th>Coach</th><th>Actions</th></tr></thead><tbody>
+      @for (p of players.rows(); track p.id) { <tr><td>{{ p.name }}</td><td>{{ p.club || '-' }}</td><td>{{ p.email || '-' }}</td><td>{{ p.phone || '-' }}</td><td>{{ p.category }}</td><td>{{ p.ageGroup }}</td><td>{{ p.skillLevel }}</td><td>{{ p.playingHand }}</td><td><span class="badge" [class.open]="p.membership==='Active'">{{ p.membership }}</span></td><td>{{ p.coach || '-' }}</td><td class="actions"><button class="btn alt" [disabled]="busy()" (click)="edit(p)">Edit</button><button class="btn danger" [disabled]="busy()" (click)="delete(p)">Delete</button></td></tr> }
+      @empty { <tr><td colspan="11">No players found in the database yet.</td></tr> }
     </tbody></table></div>
   `,
-  styles: `.card h3{margin:0 0 12px}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field input,.field select{min-width:140px}.badge.open{background:var(--win)}.form-actions,.actions{display:flex;align-items:center;gap:7px}.actions{white-space:nowrap}.danger{background:#fff0f0;color:#a61b1b;border:1px solid #f1c4c4}.err{color:#b42318}.scroll{overflow:auto}table{min-width:920px}`,
+  styles: `.card h3{margin:0 0 12px}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field input,.field select{min-width:140px}.badge.open{background:var(--win)}.form-actions,.actions{display:flex;align-items:center;gap:7px}.actions{white-space:nowrap}.danger{background:#fff0f0;color:#a61b1b;border:1px solid #f1c4c4}.err{color:#b42318}.scroll{overflow:auto}table{min-width:1080px}`,
 })
 export class Players implements OnInit {
   protected readonly players = inject(PlayersService);
@@ -59,7 +60,7 @@ export class Players implements OnInit {
   protected edit(player: PlayerRecord) {
     this.editingId.set(player.id);
     this.serverError.set('');
-    this.draft = { name: player.name, club: player.club ?? '', phone: player.phone ?? '', category: player.category, ageGroup: player.ageGroup, skillLevel: player.skillLevel, playingHand: player.playingHand, membership: player.membership, coach: player.coach ?? '', membershipExpiresAt: player.membershipExpiresAt ?? null };
+    this.draft = { name: player.name, club: player.club ?? '', email: player.email ?? '', phone: player.phone ?? '', category: player.category, ageGroup: player.ageGroup, skillLevel: player.skillLevel, playingHand: player.playingHand, membership: player.membership, coach: player.coach ?? '', membershipExpiresAt: player.membershipExpiresAt ?? null };
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 

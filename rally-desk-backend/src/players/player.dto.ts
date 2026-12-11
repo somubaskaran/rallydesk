@@ -1,8 +1,9 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 export class PlayerDto {
   @IsString() @IsNotEmpty() @MaxLength(120) name: string;
   @IsOptional() @IsString() @MaxLength(120) club?: string;
+  @ValidateIf((_object, value) => value !== '' && value !== undefined && value !== null) @IsEmail() @MaxLength(254) email?: string;
   @IsOptional() @IsString() @MaxLength(30) phone?: string;
   @IsString() @IsNotEmpty() @MaxLength(60) category: string;
   @IsOptional() @IsString() @MaxLength(30) ageGroup?: string;

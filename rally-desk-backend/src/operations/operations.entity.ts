@@ -32,6 +32,21 @@ export class CoachingBatch {
   @BeforeInsert() setId() { this.id ??= randomUUID(); }
 }
 
+@Entity('coaching_enrollments')
+@Index('idx_coaching_enrollment_batch_player', ['batchId', 'playerId'])
+export class CoachingEnrollment {
+  @PrimaryColumn('char', { length: 36 }) id: string;
+  @Column({ type: 'char', length: 36 }) batchId: string;
+  @Column({ type: 'char', length: 36 }) playerId: string;
+  @Column({ type: 'date' }) enrolledAt: string;
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 }) monthlyFee: string;
+  @Column({ length: 20, default: 'Pending' }) paymentStatus: 'Pending' | 'Paid' | 'Waived';
+  @Column({ length: 500, default: '' }) notes: string;
+  @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Withdrawn';
+  @CreateDateColumn() createdAt: Date;
+  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+}
+
 @Entity('inventory_items')
 export class InventoryItem {
   @PrimaryColumn('char', { length: 36 }) id: string;

@@ -1,7 +1,8 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { Store } from './store';
+import { AuthService } from './auth.service';
 
-/** Temporary: sends the selected role so the API can enforce view-only access. Replaced by JWT later. */
-export const roleHeader: HttpInterceptorFn = (req, next) =>
-  next(req.clone({ setHeaders: { 'x-role': inject(Store).role() } }));
+export const authToken: HttpInterceptorFn = (req, next) => {
+  const token = inject(AuthService).token();
+  return next(token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req);
+};
