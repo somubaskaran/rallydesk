@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { AuthService } from './auth.service';
 import { IS_PUBLIC_KEY } from './public.decorator';
@@ -16,6 +16,18 @@ export class AuthGuard implements CanActivate {
     const principal = token ? this.auth.verifyToken(token) : null;
     if (!principal) throw new UnauthorizedException('Sign in to continue.');
     request.user = await this.auth.validatePrincipal(principal);
+    if (/^\/(memberships|membership-batches)(\/|$)/.test(request.path) && !['Admin', 'Organizer', 'Manager', 'Receptionist'].includes(request.user.activeRole)) {
+      throw new ForbiddenException('Your role cannot access court membership records.');
+    }
+    if (request.user.activeRole === 'Coach') {
+      const path = request.path as string;
+      const allowedCoachingRoute = path.startsWith('/coaching/');
+      const allowedPlayerOperation = path === '/players' && ['GET', 'POST'].includes(request.method);
+      const allowedSessionOperation = ['/auth/me', '/auth/role'].includes(path);
+      if (!allowedCoachingRoute && !allowedPlayerOperation && !allowedSessionOperation) {
+        throw new ForbiddenException('Coach accounts can only access coaching and student records.');
+      }
+    }
     return true;
   }
 }

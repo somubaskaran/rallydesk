@@ -87,6 +87,59 @@ CREATE TABLE IF NOT EXISTS players (
   KEY idx_players_membership (membership)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS membership_batches (
+  id char(36) NOT NULL,
+  name varchar(120) NOT NULL,
+  court varchar(60) NOT NULL,
+  daysOfWeek varchar(100) NOT NULL,
+  startTime time NOT NULL,
+  endTime time NOT NULL,
+  capacity int NOT NULL DEFAULT 20,
+  monthlyFee decimal(10,2) NOT NULL DEFAULT 0,
+  status varchar(20) NOT NULL DEFAULT 'Active',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_membership_batches_court_time (court, startTime, endTime)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS court_memberships (
+  id char(36) NOT NULL,
+  playerId char(36) NOT NULL,
+  batchId char(36) NOT NULL,
+  joinedAt date NOT NULL,
+  expiresAt date NULL,
+  monthlyFee decimal(10,2) NOT NULL,
+  paymentStatus varchar(20) NOT NULL DEFAULT 'Pending',
+  status varchar(20) NOT NULL DEFAULT 'Active',
+  notes varchar(500) NOT NULL DEFAULT '',
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_court_membership_player (playerId),
+  KEY idx_court_membership_batch_status (batchId, status),
+  CONSTRAINT fk_court_membership_player FOREIGN KEY (playerId) REFERENCES players(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_court_membership_batch FOREIGN KEY (batchId) REFERENCES membership_batches(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS court_membership_payments (
+  id char(36) NOT NULL,
+  membershipId char(36) NOT NULL,
+  billingMonth char(7) NOT NULL,
+  dueDate date NOT NULL,
+  amount decimal(10,2) NOT NULL,
+  paymentStatus varchar(20) NOT NULL DEFAULT 'Pending',
+  paidAt date NULL,
+  note varchar(500) NOT NULL DEFAULT '',
+  recordedBy varchar(120) NOT NULL DEFAULT 'System',
+  recordedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_membership_payment_month (membershipId, billingMonth),
+  KEY idx_membership_payment_due (membershipId, dueDate),
+  CONSTRAINT fk_membership_payment_membership FOREIGN KEY (membershipId) REFERENCES court_memberships(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS tournament_registrations (
   id char(36) NOT NULL,
   tournamentId char(36) NOT NULL,
@@ -210,6 +263,32 @@ CREATE TABLE IF NOT EXISTS coaching_enrollments (
   KEY idx_coaching_enrollment_batch_player (batchId, playerId),
   CONSTRAINT fk_coaching_enrollment_batch FOREIGN KEY (batchId) REFERENCES coaching_batches(id) ON DELETE CASCADE,
   CONSTRAINT fk_coaching_enrollment_player FOREIGN KEY (playerId) REFERENCES players(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coaching_payment_history (
+  id char(36) NOT NULL,
+  enrollmentId char(36) NOT NULL,
+  amount decimal(10,2) NOT NULL DEFAULT 0,
+  paymentStatus varchar(20) NOT NULL,
+  note varchar(255) NOT NULL DEFAULT '',
+  recordedBy varchar(254) NOT NULL DEFAULT 'System',
+  recordedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_coaching_payment_enrollment_date (enrollmentId, recordedAt),
+  CONSTRAINT fk_coaching_payment_enrollment FOREIGN KEY (enrollmentId) REFERENCES coaching_enrollments(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS coaching_payment_history (
+  id char(36) NOT NULL,
+  enrollmentId char(36) NOT NULL,
+  amount decimal(10,2) NOT NULL DEFAULT 0,
+  paymentStatus varchar(20) NOT NULL,
+  note varchar(255) NOT NULL DEFAULT '',
+  recordedBy varchar(254) NOT NULL DEFAULT 'System',
+  recordedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_coaching_payment_enrollment_date (enrollmentId, recordedAt),
+  CONSTRAINT fk_coaching_payment_enrollment FOREIGN KEY (enrollmentId) REFERENCES coaching_enrollments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS inventory_items (

@@ -11,8 +11,21 @@ export interface CoachingStudent {
   monthlyFee: string;
   paymentStatus: 'Pending' | 'Paid' | 'Waived';
   notes: string;
-  status: 'Active' | 'Withdrawn';
+  status: 'Active' | 'Inactive' | 'Withdrawn';
   student: PlayerRecord | null;
+}
+export interface CoachingPaymentHistoryEntry {
+  id: string;
+  enrollmentId: string;
+  amount: string;
+  paymentStatus: 'Pending' | 'Paid' | 'Waived';
+  note: string;
+  recordedBy: string;
+  recordedAt: string;
+}
+export interface CoachingStudentDetail extends CoachingStudent {
+  batch: CoachingBatchRecord | null;
+  paymentHistory: CoachingPaymentHistoryEntry[];
 }
 export interface CoachingBatchRecord {
   id: string;
@@ -50,6 +63,15 @@ export class CoachingService {
   }
   enroll(input: CoachingEnrollmentInput) {
     return this.http.post<CoachingStudent>(`${API}/coaching/enrollments`, input);
+  }
+  student(enrollmentId: string) {
+    return this.http.get<CoachingStudentDetail>(`${API}/coaching/enrollments/${enrollmentId}`);
+  }
+  updatePayment(enrollmentId: string, input: { paymentStatus: 'Pending' | 'Paid' | 'Waived'; amount: number; note: string }) {
+    return this.http.patch<CoachingStudentDetail>(`${API}/coaching/enrollments/${enrollmentId}/payment`, input);
+  }
+  updateStudentStatus(enrollmentId: string, status: 'Active' | 'Inactive') {
+    return this.http.patch<CoachingStudentDetail>(`${API}/coaching/enrollments/${enrollmentId}/status`, { status });
   }
   private message(error: any, fallback: string) {
     const text = error.error?.message;

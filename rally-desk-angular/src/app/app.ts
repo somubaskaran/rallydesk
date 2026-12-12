@@ -1,5 +1,5 @@
 import { Component, OnInit, effect, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 import { Role, Store } from './core/store';
 
@@ -11,22 +11,33 @@ import { Role, Store } from './core/store';
       <div class="shell">
         <nav aria-label="Main">
           <div class="brand">Rally<b>Desk</b></div>
-          <a routerLink="/dashboard" routerLinkActive="on">Dashboard</a>
-          <a routerLink="/tournaments" routerLinkActive="on">Tournaments</a>
-          @if (store.isOfficial()) { <a routerLink="/officials" routerLinkActive="on">Officials desk</a> }
-          <a routerLink="/players" routerLinkActive="on">Players</a>
-          <div class="sep">Court services</div>
-          @for (m of store.enabled(); track m.key) {
-            @if (m.key === 'coaching') {
-              <div class="menu-parent">{{ m.name }}</div>
-              <a class="sub-link" routerLink="/ops/coaching/students" routerLinkActive="on">Students</a>
-              <a class="sub-link" routerLink="/ops/coaching/batches" routerLinkActive="on">Batches</a>
-            } @else { <a [routerLink]="['/ops', m.key]" routerLinkActive="on">{{ m.name }}</a> }
-          }
-          @empty { <span class="none">None enabled</span> }
-          @if (current.roles.includes('Admin') || current.roles.includes('Organizer')) {
-            <div class="sep">Administration</div>
-            <a routerLink="/admin" routerLinkActive="on">Modules and users</a>
+          @if (current.activeRole === 'Coach') {
+            <div class="menu-parent">Coaching</div>
+            <a class="sub-link" routerLink="/ops/coaching/students" routerLinkActive="on">Students</a>
+            <a class="sub-link" routerLink="/ops/coaching/batches" routerLinkActive="on">Batches</a>
+          } @else {
+            <a routerLink="/dashboard" routerLinkActive="on">Dashboard</a>
+            <a routerLink="/tournaments" routerLinkActive="on">Tournaments</a>
+            @if (store.isOfficial()) { <a routerLink="/officials" routerLinkActive="on">Officials desk</a> }
+            <a routerLink="/players" routerLinkActive="on">Players</a>
+            @if (canAccessMemberships(current.activeRole)) {
+              <div class="sep">Court memberships</div>
+              <a routerLink="/members" routerLinkActive="on">Members</a>
+              <a routerLink="/membership-batches" routerLinkActive="on">Court batches</a>
+            }
+            <div class="sep">Court services</div>
+            @for (m of store.enabled(); track m.key) {
+              @if (m.key === 'coaching') {
+                <div class="menu-parent">{{ m.name }}</div>
+                <a class="sub-link" routerLink="/ops/coaching/students" routerLinkActive="on">Students</a>
+                <a class="sub-link" routerLink="/ops/coaching/batches" routerLinkActive="on">Batches</a>
+              } @else { <a [routerLink]="['/ops', m.key]" routerLinkActive="on">{{ m.name }}</a> }
+            }
+            @empty { <span class="none">None enabled</span> }
+            @if (current.roles.includes('Admin') || current.roles.includes('Organizer')) {
+              <div class="sep">Administration</div>
+              <a routerLink="/admin" routerLinkActive="on">Modules and users</a>
+            }
           }
         </nav>
         <main>
@@ -50,6 +61,9 @@ import { Role, Store } from './core/store';
 export class App implements OnInit {
   protected readonly store = inject(Store);
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected canAccessMemberships(role: Role) { return ['Admin', 'Organizer', 'Manager', 'Receptionist'].includes(role); }
 
   constructor() {
     effect(() => {
@@ -63,7 +77,10 @@ export class App implements OnInit {
   }
 
   protected switchRole(role: Role) {
-    this.auth.switchRole(role).subscribe({ next: (session) => this.store.role.set(session.user.activeRole) });
+    this.auth.switchRole(role).subscribe({ next: (session) => {
+      this.store.role.set(session.user.activeRole);
+      if (session.user.activeRole === 'Coach') this.router.navigate(['/ops/coaching/students']);
+    } });
   }
 
   protected logout() {

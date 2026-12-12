@@ -42,8 +42,72 @@ export class CoachingEnrollment {
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 }) monthlyFee: string;
   @Column({ length: 20, default: 'Pending' }) paymentStatus: 'Pending' | 'Paid' | 'Waived';
   @Column({ length: 500, default: '' }) notes: string;
-  @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Withdrawn';
+  @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Inactive' | 'Withdrawn';
   @CreateDateColumn() createdAt: Date;
+  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+}
+
+@Entity('coaching_payment_history')
+@Index('idx_coaching_payment_enrollment_date', ['enrollmentId', 'recordedAt'])
+export class CoachingPaymentHistory {
+  @PrimaryColumn('char', { length: 36 }) id: string;
+  @Column({ type: 'char', length: 36 }) enrollmentId: string;
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 }) amount: string;
+  @Column({ length: 20 }) paymentStatus: 'Pending' | 'Paid' | 'Waived';
+  @Column({ length: 255, default: '' }) note: string;
+  @Column({ length: 254, default: 'System' }) recordedBy: string;
+  @CreateDateColumn({ type: 'datetime', precision: 6 }) recordedAt: Date;
+  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+}
+
+@Entity('membership_batches')
+export class MembershipBatch {
+  @PrimaryColumn('char', { length: 36 }) id: string;
+  @Column({ length: 120 }) name: string;
+  @Column({ length: 60 }) court: string;
+  @Column({ length: 100 }) daysOfWeek: string;
+  @Column({ type: 'time' }) startTime: string;
+  @Column({ type: 'time' }) endTime: string;
+  @Column({ type: 'int', default: 20 }) capacity: number;
+  @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 }) monthlyFee: string;
+  @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Inactive';
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
+  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+}
+
+@Entity('court_memberships')
+@Index('uq_court_membership_player', ['playerId'], { unique: true })
+export class CourtMembership {
+  @PrimaryColumn('char', { length: 36 }) id: string;
+  @Column({ type: 'char', length: 36 }) playerId: string;
+  @Column({ type: 'char', length: 36 }) batchId: string;
+  @Column({ type: 'date' }) joinedAt: string;
+  @Column({ type: 'date', nullable: true }) expiresAt: string | null;
+  @Column({ type: 'decimal', precision: 10, scale: 2 }) monthlyFee: string;
+  @Column({ length: 20, default: 'Pending' }) paymentStatus: 'Pending' | 'Paid' | 'Overdue' | 'Waived';
+  @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Inactive';
+  @Column({ length: 500, default: '' }) notes: string;
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
+  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+}
+
+@Entity('court_membership_payments')
+@Index('uq_membership_payment_month', ['membershipId', 'billingMonth'], { unique: true })
+@Index('idx_membership_payment_due', ['membershipId', 'dueDate'])
+export class CourtMembershipPayment {
+  @PrimaryColumn('char', { length: 36 }) id: string;
+  @Column({ type: 'char', length: 36 }) membershipId: string;
+  @Column({ type: 'char', length: 7 }) billingMonth: string;
+  @Column({ type: 'date' }) dueDate: string;
+  @Column({ type: 'decimal', precision: 10, scale: 2 }) amount: string;
+  @Column({ length: 20, default: 'Pending' }) paymentStatus: 'Pending' | 'Paid' | 'Overdue' | 'Waived';
+  @Column({ type: 'date', nullable: true }) paidAt: string | null;
+  @Column({ length: 500, default: '' }) note: string;
+  @Column({ length: 120, default: 'System' }) recordedBy: string;
+  @CreateDateColumn() recordedAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
   @BeforeInsert() setId() { this.id ??= randomUUID(); }
 }
 

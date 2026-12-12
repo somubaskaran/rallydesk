@@ -8,6 +8,7 @@ export class WriteGuard implements CanActivate {
     const role = req.user?.activeRole;
     if (/^\/coaching\//.test(req.path) && role === 'Coach') return true;
     if (req.path === '/players' && req.method === 'POST' && role === 'Coach') return true;
+    if (/^\/(memberships|membership-batches)(\/|$)/.test(req.path) && ['Manager', 'Receptionist'].includes(role)) return true;
     const isMatchStart = /\/tournaments\/[^/]+\/events\/[^/]+\/matches\/[^/]+\/start\/?$/.test(req.path);
     if (isMatchStart) return req.method === 'POST' && (role === 'Umpire' || role === 'Referee');
     const isPointScoring = /\/tournaments\/[^/]+\/events\/[^/]+\/matches\/[^/]+\/points(?:\/last)?\/?$/.test(req.path);

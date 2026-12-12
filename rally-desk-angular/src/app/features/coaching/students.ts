@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { CoachingEnrollmentInput, CoachingService } from '../../core/coaching.service';
 import { PlayerInput, PlayerRecord, PlayersService } from '../../core/players.service';
 import { Store } from '../../core/store';
@@ -55,20 +56,22 @@ const blankEnrollment = (): CoachingEnrollmentInput => ({ batchId: '', playerId:
       <label class="field">Age group<select name="ageFilter" [ngModel]="ageFilter()" (ngModelChange)="ageFilter.set($event)"><option value="">All age groups</option>@for (age of ageGroups(); track age) { <option [value]="age">{{ age }}</option> }</select></label>
       <label class="field">Skill level<select name="skillFilter" [ngModel]="skillFilter()" (ngModelChange)="skillFilter.set($event)"><option value="">All skill levels</option>@for (skill of skillLevels(); track skill) { <option [value]="skill">{{ skill }}</option> }</select></label>
       <label class="field">Payment<select name="paymentFilter" [ngModel]="paymentFilter()" (ngModelChange)="paymentFilter.set($event)"><option value="">All payment statuses</option><option>Pending</option><option>Paid</option><option>Waived</option></select></label>
+      <label class="field">Student status<select name="statusFilter" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"><option value="">All students</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label>
       <button class="secondary clear" type="button" (click)="clearFilters()">Clear filters</button>
     </div><p class="note count">Showing {{ filteredStudents().length }} of {{ allStudents().length }} enrollments</p></section>
 
-    <div class="card scroll"><table><thead><tr><th>Student</th><th>Contact</th><th>Age group</th><th>Skill</th><th>Batch / coach</th><th>Schedule</th><th>Start date</th><th>Monthly fee</th><th>Payment</th><th>Coaching goals / notes</th></tr></thead><tbody>
-      @for (row of filteredStudents(); track row.id) { <tr><td><strong>{{ row.student?.name || 'Profile unavailable' }}</strong><small>{{ row.student?.club || 'No club listed' }}</small></td><td>{{ row.student?.phone || '-' }}<small>{{ row.student?.email || '' }}</small></td><td>{{ row.student?.ageGroup || '-' }}</td><td>{{ row.student?.skillLevel || '-' }}</td><td>{{ row.batchName }}<small>{{ row.coach }}</small></td><td>{{ row.schedule }}</td><td>{{ row.enrolledAt | date:'mediumDate' }}</td><td>₹{{ row.monthlyFee }}</td><td><span class="payment" [class.paid]="row.paymentStatus === 'Paid'">{{ row.paymentStatus }}</span></td><td>{{ row.notes || '-' }}</td></tr> }
-      @empty { <tr><td colspan="10">No coaching students match these filters.</td></tr> }
+    <div class="card scroll"><table><thead><tr><th>Student</th><th>Contact</th><th>Age group</th><th>Skill</th><th>Batch / coach</th><th>Schedule</th><th>Start date</th><th>Monthly fee</th><th>Payment</th><th>Status</th><th>Coaching goals / notes</th></tr></thead><tbody>
+      @for (row of filteredStudents(); track row.id) { <tr class="student-row" role="link" tabindex="0" (click)="openStudent(row.id)" (keydown.enter)="openStudent(row.id)"><td><strong>{{ row.student?.name || 'Profile unavailable' }}</strong><small>{{ row.student?.club || 'No club listed' }}</small></td><td>{{ row.student?.phone || '-' }}<small>{{ row.student?.email || '' }}</small></td><td>{{ row.student?.ageGroup || '-' }}</td><td>{{ row.student?.skillLevel || '-' }}</td><td>{{ row.batchName }}<small>{{ row.coach }}</small></td><td>{{ row.schedule }}</td><td>{{ row.enrolledAt | date:'mediumDate' }}</td><td>₹{{ row.monthlyFee }}</td><td><span class="payment" [class.paid]="row.paymentStatus === 'Paid'">{{ row.paymentStatus }}</span></td><td><span class="student-status" [class.inactive]="row.status !== 'Active'">{{ row.status === 'Active' ? 'Active' : 'Inactive' }}</span></td><td>{{ row.notes || '-' }}</td></tr> }
+      @empty { <tr><td colspan="11">No coaching students match these filters.</td></tr> }
     </tbody></table></div>
   `,
-  styles: `:host{display:block}.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:8px 0 18px}.eyebrow{color:var(--court);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px}h1{font-size:30px;margin:0}.note{color:var(--mute)}.page-head .note{margin:4px 0}.card{background:var(--surf);border:1px solid var(--line);border-radius:9px;padding:18px;margin:0 0 16px}.card h2{font-size:20px;margin:0 0 12px}.add-card .note{margin:0 0 12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:14px}.tabs button{background:none;border:0;color:var(--mute);padding:9px 12px;cursor:pointer;font:inherit}.tabs .selected{color:var(--court);font-weight:700;border-bottom:2px solid var(--court)}.grid,.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;align-items:end}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field input,.field select,.field textarea{width:100%;min-width:0}.field textarea{font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink);padding:8px}.full{grid-column:1/-1}.btn{justify-self:start}.filters{padding-bottom:12px}.clear{height:36px}.count{font-size:13px;margin:10px 0 0}.scroll{overflow:auto}table{min-width:1150px}td{vertical-align:top}td small{display:block;color:var(--mute)}.payment{border-radius:12px;background:#f4e9ce;padding:3px 8px;font-size:12px}.payment.paid{background:#e3f3d0}.err{color:#b42318}.success{color:#16804a}@media(max-width:620px){.page-head{align-items:flex-start;flex-direction:column}}`,
+  styles: `:host{display:block}.page-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:8px 0 18px}.eyebrow{color:var(--court);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px}h1{font-size:30px;margin:0}.note{color:var(--mute)}.page-head .note{margin:4px 0}.card{background:var(--surf);border:1px solid var(--line);border-radius:9px;padding:18px;margin:0 0 16px}.card h2{font-size:20px;margin:0 0 12px}.add-card .note{margin:0 0 12px}.tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin-bottom:14px}.tabs button{background:none;border:0;color:var(--mute);padding:9px 12px;cursor:pointer;font:inherit}.tabs .selected{color:var(--court);font-weight:700;border-bottom:2px solid var(--court)}.grid,.filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;align-items:end}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field input,.field select,.field textarea{width:100%;min-width:0}.field textarea{font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--surf);color:var(--ink);padding:8px}.full{grid-column:1/-1}.btn{justify-self:start}.filters{padding-bottom:12px}.clear{height:36px}.count{font-size:13px;margin:10px 0 0}.scroll{overflow:auto}table{min-width:1250px}td{vertical-align:top}td small{display:block;color:var(--mute)}.student-row{cursor:pointer}.student-row:hover{background:#f1f6f3}.student-row:focus-visible{outline:2px solid var(--court);outline-offset:-2px}.payment,.student-status{border-radius:12px;background:#f4e9ce;padding:3px 8px;font-size:12px}.payment.paid,.student-status{background:#e3f3d0}.student-status.inactive{background:#e8e9eb;color:#52616b}.err{color:#b42318}.success{color:#16804a}@media(max-width:620px){.page-head{align-items:flex-start;flex-direction:column}}`,
 })
 export class CoachingStudents implements OnInit {
   protected readonly coaching = inject(CoachingService);
   protected readonly players = inject(PlayersService);
   protected readonly store = inject(Store);
+  private readonly router = inject(Router);
   protected readonly showAdd = signal(false);
   protected readonly mode = signal<'existing' | 'new'>('existing');
   protected readonly busy = signal(false);
@@ -79,6 +82,7 @@ export class CoachingStudents implements OnInit {
   protected readonly ageFilter = signal('');
   protected readonly skillFilter = signal('');
   protected readonly paymentFilter = signal('');
+  protected readonly statusFilter = signal('');
   protected readonly activeBatches = computed(() => this.coaching.batches().filter((batch) => batch.status === 'Active' && batch.enrolled < batch.capacity));
   protected readonly allStudents = computed(() => this.coaching.batches().flatMap((batch) => batch.students.map((student) => ({ ...student, batchName: batch.name, coach: batch.coach, schedule: batch.schedule, student: student.student }))));
   protected readonly ageGroups = computed(() => [...new Set(this.allStudents().map((row) => row.student?.ageGroup).filter((x): x is string => !!x))].sort());
@@ -94,10 +98,12 @@ export class CoachingStudents implements OnInit {
     return this.allStudents().filter((row) => {
       const player = row.student;
       const matchesSearch = !query || [player?.name, player?.email, player?.phone, player?.club].some((value) => value?.toLowerCase().includes(query));
-      return matchesSearch && (!this.batchFilter() || row.batchId === this.batchFilter()) && (!this.ageFilter() || player?.ageGroup === this.ageFilter()) && (!this.skillFilter() || player?.skillLevel === this.skillFilter()) && (!this.paymentFilter() || row.paymentStatus === this.paymentFilter());
+      const normalizedStatus = row.status === 'Active' ? 'Active' : 'Inactive';
+      return matchesSearch && (!this.batchFilter() || row.batchId === this.batchFilter()) && (!this.ageFilter() || player?.ageGroup === this.ageFilter()) && (!this.skillFilter() || player?.skillLevel === this.skillFilter()) && (!this.paymentFilter() || row.paymentStatus === this.paymentFilter()) && (!this.statusFilter() || normalizedStatus === this.statusFilter());
     });
   }
-  protected clearFilters() { this.search.set(''); this.batchFilter.set(''); this.ageFilter.set(''); this.skillFilter.set(''); this.paymentFilter.set(''); }
+  protected clearFilters() { this.search.set(''); this.batchFilter.set(''); this.ageFilter.set(''); this.skillFilter.set(''); this.paymentFilter.set(''); this.statusFilter.set(''); }
+  protected openStudent(enrollmentId: string) { this.router.navigate(['/ops/coaching/students', enrollmentId]); }
 
   protected enrollExisting() {
     this.submitEnrollment(this.existing, () => { this.existing = blankEnrollment(); this.showAdd.set(false); });
