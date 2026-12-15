@@ -86,6 +86,6 @@ export class App implements OnInit {
   protected logout() {
     this.auth.logout();
     this.store.role.set('Player');
-    location.assign('/login');
+    this.router.navigateByUrl('/login');
   }
 }
