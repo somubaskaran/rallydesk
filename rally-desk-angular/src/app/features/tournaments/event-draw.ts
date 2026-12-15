@@ -161,7 +161,9 @@ export class EventDraw implements OnInit {
     this.error.set('');
     this.exporting.set(true);
     try {
-      const { Workbook } = await import('exceljs');
+      const exceljsModule = await import('exceljs') as typeof import('exceljs') & { default?: typeof import('exceljs') };
+      const Workbook = exceljsModule.default?.Workbook ?? exceljsModule.Workbook;
+      if (typeof Workbook !== 'function') throw new Error('Excel workbook support is unavailable in this environment.');
       const workbook = new Workbook();
       workbook.creator = 'RallyDesk';
       workbook.created = new Date();
