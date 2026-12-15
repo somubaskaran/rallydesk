@@ -2,12 +2,13 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MembershipBatchInput, MembershipBatchRecord, MembershipsService } from '../../core/memberships.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 @Component({
   selector: 'app-membership-batches',
-  imports: [FormsModule],
+  imports: [FormsModule, DataGridDirective],
   template: `
     <header class="page-head"><div><p class="eyebrow">Court membership</p><h1>Court batches</h1><p class="note">Reserve recurring court times for member groups, for example Court 1 · weekdays · 6:00–7:00 a.m.</p></div>
       @if (canManage()) { <button class="btn" (click)="startCreate()">{{ editingId() ? 'Cancel edit' : 'Create batch' }}</button> }
@@ -29,7 +30,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       </section>
     }
     <section class="card"><div class="section-head"><div><h2>Recurring court schedule</h2><p class="note">{{ memberships.batches().length }} batch(es)</p></div><button class="secondary" type="button" (click)="load()">Refresh</button></div>
-      <div class="scroll"><table><thead><tr><th>Batch</th><th>Court</th><th>Days</th><th>Time</th><th>Members</th><th>Monthly fee</th><th>Status</th>@if (canManage()) { <th>Action</th> }</tr></thead><tbody>
+      <div class="scroll"><table appDataGrid><thead><tr><th>Batch</th><th>Court</th><th>Days</th><th>Time</th><th>Members</th><th>Monthly fee</th><th>Status</th>@if (canManage()) { <th>Action</th> }</tr></thead><tbody>
         @for (batch of memberships.batches(); track batch.id) { <tr><td>{{ batch.name }}</td><td>{{ batch.court }}</td><td>{{ dayNames(batch.daysOfWeek) }}</td><td>{{ batch.startTime.slice(0,5) }}–{{ batch.endTime.slice(0,5) }}</td><td>{{ batch.memberCount }} / {{ batch.capacity }}</td><td>₹{{ batch.monthlyFee }}</td><td>{{ batch.status }}</td>@if (canManage()) { <td><button type="button" class="secondary" (click)="edit(batch)">Edit</button></td> }</tr> }
         @empty { <tr><td [attr.colspan]="canManage() ? 8 : 7">No court batches created yet.</td></tr> }
       </tbody></table></div>

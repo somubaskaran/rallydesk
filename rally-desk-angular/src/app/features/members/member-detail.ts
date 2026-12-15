@@ -3,10 +3,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MemberDetail, MemberPaymentInput, MemberPaymentRecord, MembershipsService } from '../../core/memberships.service';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 @Component({
   selector: 'app-member-detail',
-  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink],
+  imports: [FormsModule, DatePipe, DecimalPipe, RouterLink, DataGridDirective],
   template: `
     <header class="head"><div><a routerLink="/members">← Members</a><p class="eyebrow">Court membership</p><h1>{{ member()?.player?.name || 'Member details' }}</h1><p class="muted">View profile, batch information, and monthly payment history.</p></div></header>
     @if(error()){<p class="error">{{error()}}</p>} @if(success()){<p class="success">{{success()}}</p>}
@@ -24,7 +25,7 @@ import { MemberDetail, MemberPaymentInput, MemberPaymentRecord, MembershipsServi
           <label class="note-field">Note<input name="note" [(ngModel)]="draft.note" maxlength="500" placeholder="Late payment, advance, receipt reference…"></label>
           <div class="form-actions"><button class="btn" [disabled]="busy()">{{busy() ? 'Saving…' : 'Save month payment'}}</button><button type="button" class="secondary" (click)="resetDraft()">New month</button></div>
         </form>
-        <div class="table-wrap"><table><thead><tr><th>Billing month</th><th>Due date</th><th>Amount</th><th>Status</th><th>Paid on</th><th>Note</th><th>Updated by</th><th></th></tr></thead><tbody>
+        <div class="table-wrap"><table appDataGrid><thead><tr><th>Billing month</th><th>Due date</th><th>Amount</th><th>Status</th><th>Paid on</th><th>Note</th><th>Updated by</th><th></th></tr></thead><tbody>
           @for(p of m.payments; track p.id){<tr><td>{{p.billingMonth}}</td><td>{{p.dueDate | date:'mediumDate'}}</td><td>₹{{p.amount | number:'1.2-2'}}</td><td><span class="badge" [class.paid]="p.paymentStatus === 'Paid'">{{p.paymentStatus}}</span></td><td>{{p.paidAt ? (p.paidAt | date:'mediumDate') : '—'}}</td><td>{{p.note || '—'}}</td><td>{{p.recordedBy}}</td><td><button type="button" class="secondary" (click)="editPayment(p)">Update</button></td></tr>}
           @empty {<tr><td colspan="8">No monthly payment records yet.</td></tr>}
         </tbody></table></div>

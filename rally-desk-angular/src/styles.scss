@@ -40,3 +40,12 @@ a.btn{text-decoration:none;display:inline-block}
 .ev{padding:12px 0;border-bottom:1px solid var(--line)}
 .badge{font-size:13px;padding:2px 8px;border-radius:10px;border:1px solid var(--line)}
 .badge.open{background:var(--win)}
+.data-grid-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin:8px 0 16px;color:var(--mute);font-size:13px}
+.data-grid-controls button,.data-grid-page-size select{font:inherit;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:5px;padding:5px 9px}
+.data-grid-controls button{cursor:pointer}
+.data-grid-controls button:disabled{cursor:default;opacity:.5}
+.data-grid-page-size{display:flex;align-items:center;gap:5px}
+.data-grid-page-size select{padding:3px 7px}
+.data-grid-sort{margin-left:4px;padding:0 3px;border:0;background:transparent;color:var(--court);font:inherit;cursor:pointer}
+.data-grid-filter{width:100%;min-width:100px;padding:5px 7px;font-size:13px}
+.data-grid-filters th{padding:5px 7px}

@@ -6,10 +6,11 @@ import { PlayersService } from '../../core/players.service';
 import { TournamentEventsService, TournamentDrawRecord, EventRegistration, DrawMatch } from '../../core/tournament-events.service';
 import { TournamentsService } from '../../core/tournaments.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 @Component({
   selector: 'app-event-draw',
-  imports: [RouterLink, DatePipe, FormsModule],
+  imports: [RouterLink, DatePipe, FormsModule, DataGridDirective],
   template: `
     <a routerLink="/tournaments">&larr; Tournaments</a>
     <h2>{{ eventName() || 'Tournament event draw' }}</h2>
@@ -35,9 +36,10 @@ import { Store } from '../../core/store';
         </div>
         @if (draw()) { <p class="note warning">Adding a player rebuilds the bracket and may change pairings. This is available only before any first-round match has started.</p> }
       }
-      <div class="scroll"><table><tr><th>Seed</th><th>{{ isDoubles() ? 'Team' : 'Player' }}</th><th>Partner</th><th>Club</th><th>Membership</th><th>Payment</th>@if (!draw() && store.canAdmin()) { <th>Action</th> }</tr>
+      <div class="scroll"><table appDataGrid><thead><tr><th>Seed</th><th>{{ isDoubles() ? 'Team' : 'Player' }}</th><th>Partner</th><th>Club</th><th>Membership</th><th>Payment</th>@if (!draw() && store.canAdmin()) { <th>Action</th> }</tr></thead><tbody>
         @for (r of registrations(); track r.id) { <tr><td>{{ r.seed || '-' }}</td><td>{{ r.player?.name || 'Player unavailable' }}</td><td>{{ r.partner?.name || (isDoubles() ? 'Partner missing' : '-') }}</td><td>{{ r.player?.club || '-' }}</td><td>{{ r.player?.membership || '-' }}</td><td>@if (store.canAdmin()) { <div class="payment"><select #payment [value]="r.paymentStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option><option value="Waived">Waived</option><option value="Refunded">Refunded</option></select><button class="btn alt" [disabled]="busy()" (click)="updatePayment(r,payment.value)">Save</button></div> } @else { {{ r.paymentStatus }} }</td>@if (!draw() && store.canAdmin()) { <td><button class="btn alt" (click)="withdraw(r.playerId)">Remove</button></td> }</tr> }
         @empty { <tr><td [attr.colspan]="!draw() && store.canAdmin() ? 7 : 6">No players registered for this event.</td></tr> }
+      </tbody>
       </table></div>
       @if (!draw() && store.isOfficial()) { <p class="note">This event draw has not been generated yet. Ask an Admin or Organizer to register players and generate it.</p> }
     </div>
@@ -45,7 +47,7 @@ import { Store } from '../../core/store';
     @if (draw(); as current) {
       <div class="draw-head"><div><h3>{{ current.format === 'RoundRobin' ? 'Round robin schedule' : 'Knockout draw' }}</h3><p class="note">Generated {{ current.generatedAt | date:'medium' }} · {{ current.format === 'RoundRobin' ? 'Round robin' : 'Knockout' }}.</p></div><span class="badge">{{ current.status }}</span></div>
       @if (current.format === 'RoundRobin' && current.standings.length) {
-        <div class="card standings"><h3>Standings</h3><div class="scroll"><table><thead><tr><th>#</th><th>Player</th><th>Played</th><th>Won</th><th>Lost</th><th>Games</th><th>Points</th></tr></thead><tbody>
+        <div class="card standings"><h3>Standings</h3><div class="scroll"><table appDataGrid><thead><tr><th>#</th><th>Player</th><th>Played</th><th>Won</th><th>Lost</th><th>Games</th><th>Points</th></tr></thead><tbody>
           @for (row of current.standings; track row.player.id; let i = $index) { <tr><td>{{ i + 1 }}</td><td>{{ row.teamName }}</td><td>{{ row.played }}</td><td>{{ row.wins }}</td><td>{{ row.losses }}</td><td>{{ row.gamesFor }}–{{ row.gamesAgainst }}</td><td>{{ row.pointsFor }}–{{ row.pointsAgainst }}</td></tr> }
         </tbody></table></div><p class="note">Ranked by match wins, then game difference, then point difference.</p></div>
       }

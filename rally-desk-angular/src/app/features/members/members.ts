@@ -5,12 +5,13 @@ import { RouterLink } from '@angular/router';
 import { MembershipsService, MemberInput, MemberRecord } from '../../core/memberships.service';
 import { PlayerInput, PlayersService } from '../../core/players.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 const blankProfile = (): PlayerInput => ({ name: '', club: '', email: '', phone: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Intermediate', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
 
 @Component({
   selector: 'app-members',
-  imports: [FormsModule, DatePipe, RouterLink],
+  imports: [FormsModule, DatePipe, RouterLink, DataGridDirective],
   template: `
     <header class="page-head"><div><p class="eyebrow">Court membership</p><h1>Members</h1><p class="note">Manage member profiles, recurring court batches, membership dates, and fee status.</p></div>
       @if (canManage()) { <button class="btn" (click)="startCreate()">{{ showForm() ? 'Close' : 'Create member' }}</button> }
@@ -54,7 +55,7 @@ const blankProfile = (): PlayerInput => ({ name: '', club: '', email: '', phone:
       <button type="button" class="secondary" (click)="clearFilters()">Clear filters</button>
     </div><p class="note count">Showing {{ filteredMembers().length }} of {{ members().length }} members</p></section>
 
-    <section class="card scroll"><table><thead><tr><th>Member</th><th>Contact</th><th>Age / skill</th><th>Court batch</th><th>Recurring time</th><th>Membership dates</th><th>Monthly fee</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+    <section class="card scroll"><table appDataGrid><thead><tr><th>Member</th><th>Contact</th><th>Age / skill</th><th>Court batch</th><th>Recurring time</th><th>Membership dates</th><th>Monthly fee</th><th>Payment</th><th>Status</th><th>Actions</th></tr></thead><tbody>
       @for (member of filteredMembers(); track member.id) { <tr><td><a [routerLink]="['/members', member.id]" class="member-link"><strong>{{ member.player.name }}</strong></a><small>{{ member.player.club || 'No club' }}</small></td><td>{{ member.player.phone || '-' }}<small>{{ member.player.email || '' }}</small></td><td>{{ member.player.ageGroup }} · {{ member.player.skillLevel }}</td><td>{{ member.batch.name }}<small>{{ member.batch.court }} · {{ member.batch.daysOfWeek }}</small></td><td>{{ member.batch.startTime.slice(0,5) }}–{{ member.batch.endTime.slice(0,5) }}</td><td>{{ member.joinedAt | date:'mediumDate' }}<small>Expires {{ member.expiresAt ? (member.expiresAt | date:'mediumDate') : 'No expiry' }}</small></td><td>₹{{ member.monthlyFee }}</td><td><span class="badge" [class.paid]="member.paymentStatus === 'Paid'">{{ member.paymentStatus }}</span></td><td><span class="badge" [class.inactive]="member.status === 'Inactive'">{{ member.status }}</span></td><td><a [routerLink]="['/members', member.id]" class="secondary">View</a> <button type="button" class="secondary" (click)="editMember(member)">Edit</button></td></tr> }
       @empty { <tr><td colspan="10">No members match these filters.</td></tr> }
     </tbody></table></section>

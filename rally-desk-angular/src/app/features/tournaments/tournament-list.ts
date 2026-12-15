@@ -3,10 +3,11 @@ import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Store } from '../../core/store';
 import { TournamentsService } from '../../core/tournaments.service';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 @Component({
   selector: 'app-tournament-list',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, DataGridDirective],
   template: `
     <div class="top2">
       <h2>Tournaments</h2>
@@ -16,9 +17,9 @@ import { TournamentsService } from '../../core/tournaments.service';
     @else if (!svc.list().length) {
       <p class="note">No tournaments yet. @if (store.canAdmin()) { Create the first one with “New tournament”. }</p>
     } @else {
-      <div class="scroll"><table>
-        <tr><th>Name</th><th>Venue</th><th>Dates</th><th>Registration closes</th><th>Events</th><th>Status</th><th></th></tr>
-        @for (t of svc.list(); track t.id) {
+      <div class="scroll"><table appDataGrid>
+        <thead><tr><th>Name</th><th>Venue</th><th>Dates</th><th>Registration closes</th><th>Events</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>@for (t of svc.list(); track t.id) {
           <tr>
             <td>{{ t.name }}</td><td>{{ t.venue }}</td>
             <td>{{ t.startDate | date: 'd MMM y' }} – {{ t.endDate | date: 'd MMM y' }}</td>
@@ -27,7 +28,7 @@ import { TournamentsService } from '../../core/tournaments.service';
             <td><span class="badge" [class.open]="t.status === 'open'">{{ t.status === 'open' ? 'Open' : 'Draft' }}</span></td>
             <td><a [routerLink]="['/tournaments', t.id]">{{ store.canAdmin() ? 'Edit' : 'View' }}</a></td>
           </tr>
-        }
+        }</tbody>
       </table></div>
     }
   `,

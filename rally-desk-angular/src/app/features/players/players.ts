@@ -1,12 +1,13 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PlayerInput, PlayerRecord, PlayersService } from '../../core/players.service';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 const emptyPlayer = (): PlayerInput => ({ name: '', club: '', email: '', phone: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Intermediate', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
 
 @Component({
   selector: 'app-players',
-  imports: [FormsModule],
+  imports: [FormsModule, DataGridDirective],
   template: `
     <h2>Players</h2>
     <div class="card">
@@ -30,7 +31,7 @@ const emptyPlayer = (): PlayerInput => ({ name: '', club: '', email: '', phone: 
       @if (players.error()) { <p class="err">{{ players.error() }}</p> }
       <span class="note">Players are stored in the MySQL database and can be registered for tournament events.</span>
     </div>
-    <div class="scroll"><table><thead><tr><th>Name</th><th>Club</th><th>Email</th><th>Phone</th><th>Category</th><th>Age group</th><th>Level</th><th>Hand</th><th>Membership</th><th>Coach</th><th>Actions</th></tr></thead><tbody>
+    <div class="scroll"><table appDataGrid><thead><tr><th>Name</th><th>Club</th><th>Email</th><th>Phone</th><th>Category</th><th>Age group</th><th>Level</th><th>Hand</th><th>Membership</th><th>Coach</th><th>Actions</th></tr></thead><tbody>
       @for (p of players.rows(); track p.id) { <tr><td>{{ p.name }}</td><td>{{ p.club || '-' }}</td><td>{{ p.email || '-' }}</td><td>{{ p.phone || '-' }}</td><td>{{ p.category }}</td><td>{{ p.ageGroup }}</td><td>{{ p.skillLevel }}</td><td>{{ p.playingHand }}</td><td><span class="badge" [class.open]="p.membership==='Active'">{{ p.membership }}</span></td><td>{{ p.coach || '-' }}</td><td class="actions"><button class="btn alt" [disabled]="busy()" (click)="edit(p)">Edit</button><button class="btn danger" [disabled]="busy()" (click)="delete(p)">Delete</button></td></tr> }
       @empty { <tr><td colspan="11">No players found in the database yet.</td></tr> }
     </tbody></table></div>

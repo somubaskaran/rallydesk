@@ -2,10 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CoachingService } from '../../core/coaching.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 @Component({
   selector: 'app-coaching-batches',
-  imports: [FormsModule],
+  imports: [FormsModule, DataGridDirective],
   template: `
     <header class="page-head"><div><p class="eyebrow">Coaching</p><h1>Batches</h1><p class="note">Create and review coaching groups, coaches, schedules, and capacity.</p></div></header>
     @if (error()) { <p class="err">{{ error() }}</p> } @if (success()) { <p class="success">{{ success() }}</p> }
@@ -19,7 +20,7 @@ import { Store } from '../../core/store';
       </form></section>
     }
     <section class="card"><div class="section-head"><div><h2>All batches</h2><p class="note">{{ coaching.batches().length }} coaching batch(es)</p></div><button class="secondary" type="button" (click)="coaching.load()">Refresh</button></div>
-      <div class="scroll"><table><thead><tr><th>Batch</th><th>Coach</th><th>Schedule</th><th>Students</th><th>Available places</th><th>Status</th></tr></thead><tbody>
+      <div class="scroll"><table appDataGrid><thead><tr><th>Batch</th><th>Coach</th><th>Schedule</th><th>Students</th><th>Available places</th><th>Status</th></tr></thead><tbody>
         @for (batch of coaching.batches(); track batch.id) { <tr><td>{{ batch.name }}</td><td>{{ batch.coach }}</td><td>{{ batch.schedule }}</td><td>{{ batch.enrolled }}</td><td>{{ batch.capacity - batch.enrolled }}</td><td>{{ batch.status }}</td></tr> }
         @empty { <tr><td colspan="6">No coaching batches created yet.</td></tr> }
       </tbody></table></div>

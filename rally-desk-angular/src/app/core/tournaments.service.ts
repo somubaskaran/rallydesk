@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 
-//export const API = 'http://localhost:3000';
-export const API = 'http://15.206.210.78:3000';
+export const API = 'http://localhost:3000';
+//export const API = 'http://15.206.210.78:3000';
 
 export type EventFormat = 'Knockout' | 'RoundRobin';
 export interface TournamentEvent { id?: string; name: string; ageGroup: string; format: EventFormat; entryFee: number; maxEntries: number; }

@@ -4,10 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachingService, CoachingStudentDetail as CoachingStudentRecord } from '../../core/coaching.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 @Component({
   selector: 'app-coaching-student-detail',
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, DataGridDirective],
   template: `
     <a class="back" routerLink="/ops/coaching/students">← Back to students</a>
     @if (error()) { <p class="err">{{ error() }}</p> }
@@ -41,7 +42,7 @@ import { Store } from '../../core/store';
       }
 
       <section class="card"><div class="section-head"><div><h2>Payment history</h2><p class="note">Latest payment status: <strong>{{ record.paymentStatus }}</strong></p></div></div>
-        <div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Amount received</th><th>Note</th><th>Recorded by</th></tr></thead><tbody>
+        <div class="scroll"><table appDataGrid><thead><tr><th>Date</th><th>Status</th><th>Amount received</th><th>Note</th><th>Recorded by</th></tr></thead><tbody>
           @for (entry of record.paymentHistory; track entry.id) { <tr><td>{{ entry.recordedAt | date:'medium' }}</td><td>{{ entry.paymentStatus }}</td><td>₹{{ entry.amount | number:'1.2-2' }}</td><td>{{ entry.note || '-' }}</td><td>{{ entry.recordedBy }}</td></tr> }
           @empty { <tr><td colspan="5">No payment history has been recorded for this enrollment.</td></tr> }
         </tbody></table></div>

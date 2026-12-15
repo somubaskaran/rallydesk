@@ -5,13 +5,14 @@ import { Router } from '@angular/router';
 import { CoachingEnrollmentInput, CoachingService } from '../../core/coaching.service';
 import { PlayerInput, PlayerRecord, PlayersService } from '../../core/players.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 const blankStudent = (): PlayerInput => ({ name: '', email: '', phone: '', club: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Beginner', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
 const blankEnrollment = (): CoachingEnrollmentInput => ({ batchId: '', playerId: '', enrolledAt: new Date().toISOString().slice(0, 10), monthlyFee: 0, paymentStatus: 'Pending', notes: '' });
 
 @Component({
   selector: 'app-coaching-students',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, DataGridDirective],
   template: `
     <header class="page-head"><div><p class="eyebrow">Coaching</p><h1>Students</h1><p class="note">Student profiles, batch assignments, coaching goals, and fee status.</p></div>
       @if (canManage()) { <button class="btn" (click)="showAdd.update(v => !v)">{{ showAdd() ? 'Close' : 'Add student' }}</button> }
@@ -60,7 +61,7 @@ const blankEnrollment = (): CoachingEnrollmentInput => ({ batchId: '', playerId:
       <button class="secondary clear" type="button" (click)="clearFilters()">Clear filters</button>
     </div><p class="note count">Showing {{ filteredStudents().length }} of {{ allStudents().length }} enrollments</p></section>
 
-    <div class="card scroll"><table><thead><tr><th>Student</th><th>Contact</th><th>Age group</th><th>Skill</th><th>Batch / coach</th><th>Schedule</th><th>Start date</th><th>Monthly fee</th><th>Payment</th><th>Status</th><th>Coaching goals / notes</th></tr></thead><tbody>
+    <div class="card scroll"><table appDataGrid><thead><tr><th>Student</th><th>Contact</th><th>Age group</th><th>Skill</th><th>Batch / coach</th><th>Schedule</th><th>Start date</th><th>Monthly fee</th><th>Payment</th><th>Status</th><th>Coaching goals / notes</th></tr></thead><tbody>
       @for (row of filteredStudents(); track row.id) { <tr class="student-row" role="link" tabindex="0" (click)="openStudent(row.id)" (keydown.enter)="openStudent(row.id)"><td><strong>{{ row.student?.name || 'Profile unavailable' }}</strong><small>{{ row.student?.club || 'No club listed' }}</small></td><td>{{ row.student?.phone || '-' }}<small>{{ row.student?.email || '' }}</small></td><td>{{ row.student?.ageGroup || '-' }}</td><td>{{ row.student?.skillLevel || '-' }}</td><td>{{ row.batchName }}<small>{{ row.coach }}</small></td><td>{{ row.schedule }}</td><td>{{ row.enrolledAt | date:'mediumDate' }}</td><td>₹{{ row.monthlyFee }}</td><td><span class="payment" [class.paid]="row.paymentStatus === 'Paid'">{{ row.paymentStatus }}</span></td><td><span class="student-status" [class.inactive]="row.status !== 'Active'">{{ row.status === 'Active' ? 'Active' : 'Inactive' }}</span></td><td>{{ row.notes || '-' }}</td></tr> }
       @empty { <tr><td colspan="11">No coaching students match these filters.</td></tr> }
     </tbody></table></div>

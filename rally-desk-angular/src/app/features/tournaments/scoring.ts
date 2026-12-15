@@ -3,10 +3,11 @@ import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatchScoring, TournamentEventsService } from '../../core/tournament-events.service';
 import { Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 @Component({
   selector: 'app-match-scoring',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, DataGridDirective],
   template: `
     <a [routerLink]="['/tournaments', id(), 'events', eventId(), 'draw']">&larr; Back to event draw</a>
     <header><div><p class="eyebrow">UMPIRE / REFEREE CONSOLE</p><h2>Live match scoring</h2><p class="note">The Admin or Organizer confirms the match rules and assigned official. The official starts the match before recording points.</p></div><span class="status">{{ scoring()?.match?.status || 'Loading' }}</span></header>
@@ -55,7 +56,7 @@ import { Store } from '../../core/store';
         <div class="set-tabs" role="tablist" aria-label="Score by set">
           @for (setNumber of setNumbers(); track setNumber) { <button type="button" role="tab" class="set-tab" [class.active]="activeSet() === setNumber" [attr.aria-selected]="activeSet() === setNumber" (click)="selectSet(setNumber)">Set {{ setNumber }} <small>{{ pointCount(setNumber) }} pts</small></button> }
         </div>
-        @if (pointCount(activeSet())) { <div class="scroll"><table><thead><tr><th>Set</th><th>Rally</th><th>Point to</th><th>Score after point</th><th>Recorded</th></tr></thead><tbody>
+        @if (pointCount(activeSet())) { <div class="scroll"><table appDataGrid><thead><tr><th>Set</th><th>Rally</th><th>Point to</th><th>Score after point</th><th>Recorded</th></tr></thead><tbody>
           @for (point of s.points; track point.id) { <tr [hidden]="point.gameNumber !== activeSet()"><td>Set {{ point.gameNumber }}</td><td>{{ point.rallyNumber }}</td><td>{{ teamNameForId(s.match,point.pointWinnerId) }}</td><td>{{ point.player1Score }} – {{ point.player2Score }}</td><td>{{ point.recordedAt | date:'shortTime' }}</td></tr> }
         </tbody></table></div> } @else { <p class="note empty-log">No points have been recorded for Set {{ activeSet() }} yet.</p> }
       </section>

@@ -2,12 +2,13 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { AuthService, ManagedUser } from '../../core/auth.service';
 import { Role, Store } from '../../core/store';
+import { DataGridDirective } from '../../shared/data-grid.directive';
 
 const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coach', 'Umpire', 'Referee', 'Player'];
 
 @Component({
   selector: 'app-settings',
-  imports: [FormsModule],
+  imports: [FormsModule, DataGridDirective],
   template: `
     <header class="page-head"><div><p class="eyebrow">Administration</p><h1>Users and access</h1><p class="muted">Create a separate sign-in for each staff member, official, or player.</p></div></header>
     <section class="card"><h2>Optional court services</h2><p class="muted">{{ store.canAdmin() ? 'Admins and organizers can enable services for this venue.' : 'Only Admin or Organizer roles can change modules.' }}</p>
@@ -37,7 +38,7 @@ const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coa
       }
       <section class="card"><div class="section-head"><div><h2>Accounts</h2><p class="muted">Roles shown here are the roles each account can select after signing in.</p></div><button class="secondary" type="button" (click)="loadUsers()">Refresh</button></div>
         @if (loading()) { <p class="muted">Loading accounts…</p> }
-        <div class="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Assigned roles</th><th>Status</th><th></th></tr></thead><tbody>
+        <div class="table-wrap"><table appDataGrid><thead><tr><th>Name</th><th>Email</th><th>Assigned roles</th><th>Status</th><th></th></tr></thead><tbody>
           @for (user of users(); track user.id) { <tr><td>{{ user.displayName }}</td><td>{{ user.email }}</td><td>{{ user.roles.join(', ') || 'No role' }}</td><td>{{ user.active ? 'Active' : 'Inactive' }}</td><td><button class="secondary" type="button" (click)="editUser(user)">Edit</button></td></tr> }
           @empty { @if (!loading()) { <tr><td colspan="5">No accounts found.</td></tr> } }
         </tbody></table></div>
