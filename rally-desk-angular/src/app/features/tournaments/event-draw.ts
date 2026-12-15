@@ -45,7 +45,9 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
     </div>
 
     @if (draw(); as current) {
-      <div class="draw-head"><div><h3>{{ current.format === 'RoundRobin' ? 'Round robin schedule' : 'Knockout draw' }}</h3><p class="note">Generated {{ current.generatedAt | date:'medium' }} · {{ current.format === 'RoundRobin' ? 'Round robin' : 'Knockout' }}.</p></div><span class="badge">{{ current.status }}</span></div>
+      <div class="draw-head"><div><h3>{{ current.format === 'RoundRobin' ? 'Round robin schedule' : 'Knockout draw' }}</h3><p class="note">Generated {{ current.generatedAt | date:'medium' }} · {{ current.format === 'RoundRobin' ? 'Round robin' : 'Knockout' }}.</p></div>
+        <div class="draw-actions"><span class="badge">{{ current.status }}</span><button class="btn alt" type="button" [disabled]="!current.matches.length || exporting()" (click)="exportFixtures()">{{ exporting() ? 'Preparing workbook…' : 'Export fixtures (.xlsx)' }}</button></div>
+      </div>
       @if (current.format === 'RoundRobin' && current.standings.length) {
         <div class="card standings"><h3>Standings</h3><div class="scroll"><table appDataGrid><thead><tr><th>#</th><th>Player</th><th>Played</th><th>Won</th><th>Lost</th><th>Games</th><th>Points</th></tr></thead><tbody>
           @for (row of current.standings; track row.player.id; let i = $index) { <tr><td>{{ i + 1 }}</td><td>{{ row.teamName }}</td><td>{{ row.played }}</td><td>{{ row.wins }}</td><td>{{ row.losses }}</td><td>{{ row.gamesFor }}–{{ row.gamesAgainst }}</td><td>{{ row.pointsFor }}–{{ row.pointsAgainst }}</td></tr> }
@@ -77,7 +79,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
     }
   `,
   styles: `
-    .card{margin-top:18px}.row-head,.draw-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.row-head h3,.draw-head h3{margin:0}.row-head .note,.draw-head .note{margin:3px 0 0}.register-row{align-items:end;margin-top:16px}.register-row>a{font-size:14px}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field select,.field input{min-width:180px}.payment{display:flex;align-items:center;gap:5px}.payment select{min-width:100px}.payment .btn{padding:5px 8px}.err{color:#b42318}.badge{border:1px solid var(--line);border-radius:12px;padding:3px 10px}.draw-head{margin:22px 0 12px}.bracket{display:flex;gap:18px;min-width:max-content;padding:6px 0 16px}.round{display:flex;flex-direction:column;justify-content:space-around;gap:14px;width:245px}.round>h3{font-size:15px;color:var(--mute)}.match{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:9px;display:grid;gap:5px}.player{display:flex;justify-content:space-between;gap:8px;padding:5px}.player+.player{border-top:1px solid var(--line)}.winner{background:var(--win);font-weight:700}.match small{color:var(--mute)}.scoring-link{display:block;text-align:center;text-decoration:none;font-size:12px;padding:7px 8px}.edit-draw{padding:16px}.edit-draw h3{margin:0}.warning{font-size:13px}.standings{padding:16px}.standings h3{margin-top:0}.standings .note{margin-bottom:0}.standings table{min-width:620px}@media(max-width:640px){.row-head,.draw-head{align-items:flex-start;flex-direction:column}}
+    .card{margin-top:18px}.row-head,.draw-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.row-head h3,.draw-head h3{margin:0}.row-head .note,.draw-head .note{margin:3px 0 0}.draw-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.register-row{align-items:end;margin-top:16px}.register-row>a{font-size:14px}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field select,.field input{min-width:180px}.payment{display:flex;align-items:center;gap:5px}.payment select{min-width:100px}.payment .btn{padding:5px 8px}.err{color:#b42318}.badge{border:1px solid var(--line);border-radius:12px;padding:3px 10px}.draw-head{margin:22px 0 12px}.bracket{display:flex;gap:18px;min-width:max-content;padding:6px 0 16px}.round{display:flex;flex-direction:column;justify-content:space-around;gap:14px;width:245px}.round>h3{font-size:15px;color:var(--mute)}.match{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:9px;display:grid;gap:5px}.player{display:flex;justify-content:space-between;gap:8px;padding:5px}.player+.player{border-top:1px solid var(--line)}.winner{background:var(--win);font-weight:700}.match small{color:var(--mute)}.scoring-link{display:block;text-align:center;text-decoration:none;font-size:12px;padding:7px 8px}.edit-draw{padding:16px}.edit-draw h3{margin:0}.warning{font-size:13px}.standings{padding:16px}.standings h3{margin-top:0}.standings .note{margin-bottom:0}.standings table{min-width:620px}@media(max-width:640px){.row-head,.draw-head{align-items:flex-start;flex-direction:column}}
   `,
 })
 export class EventDraw implements OnInit {
@@ -93,6 +95,7 @@ export class EventDraw implements OnInit {
   protected readonly draw = signal<TournamentDrawRecord | null>(null);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly canUpdateResults = computed(() => this.store.canAdmin() || this.store.isOfficial());
   protected readonly isDoubles = computed(() => /doubles/i.test(this.eventName()));
   protected readonly availablePlayers = computed(() => {
@@ -146,6 +149,220 @@ export class EventDraw implements OnInit {
   protected teamName(player: { name: string } | null, partner: { name: string } | null) {
     if (!player) return '';
     return partner ? `${player.name} / ${partner.name}` : player.name;
+  }
+
+  protected async exportFixtures() {
+    const draw = this.draw();
+    if (!draw) {
+      this.error.set('Generate a draw before exporting fixtures.');
+      return;
+    }
+
+    this.error.set('');
+    this.exporting.set(true);
+    try {
+      const { Workbook } = await import('exceljs');
+      const workbook = new Workbook();
+      workbook.creator = 'RallyDesk';
+      workbook.created = new Date();
+
+      const rounds = this.rounds();
+      const roundLabels = new Map(rounds.map((round) => [round.roundNumber, round.label]));
+      const fixtureRows = [...draw.matches]
+        .sort((a, b) => a.roundNumber - b.roundNumber || a.matchNumber - b.matchNumber)
+        .map((match) => {
+          const player1 = this.teamName(match.player1, match.player1Partner) || (match.status === 'Bye' ? 'Bye' : 'To be decided');
+          const player2 = this.teamName(match.player2, match.player2Partner) || (match.status === 'Bye' ? 'Bye' : 'To be decided');
+          const scheduledAt = match.scheduledAt ? new Date(match.scheduledAt) : null;
+          const validScheduledAt = scheduledAt && Number.isFinite(scheduledAt.getTime()) ? scheduledAt : null;
+          return {
+            match,
+            round: draw.format === 'RoundRobin' ? `Round ${match.roundNumber}` : roundLabels.get(match.roundNumber) ?? `Round ${match.roundNumber}`,
+            player1,
+            player2,
+            winner: match.winnerId === match.player1Id ? player1 : match.winnerId === match.player2Id ? player2 : match.winner?.name ?? '',
+            scheduledAt: validScheduledAt,
+          };
+        });
+      const fixtureById = new Map(fixtureRows.map((row) => [row.match.id, row]));
+      const drawSheet = workbook.addWorksheet('Draw');
+      const roundCount = Math.max(rounds.length, 1);
+      drawSheet.columns = Array.from({ length: roundCount }, () => ({ width: 38 }));
+      drawSheet.mergeCells(1, 1, 1, roundCount);
+      drawSheet.mergeCells(2, 1, 2, roundCount);
+      drawSheet.getCell('A1').value = `${this.tournamentName()} — ${this.eventName()}`;
+      drawSheet.getCell('A1').font = { bold: true, size: 16, color: { argb: 'FFFFFFFF' } };
+      drawSheet.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B464C' } };
+      drawSheet.getCell('A1').alignment = { vertical: 'middle' };
+      drawSheet.getRow(1).height = 32;
+      drawSheet.getCell('A2').value = `${draw.format === 'RoundRobin' ? 'Round robin schedule' : 'Knockout draw'} · ${draw.status} · Generated ${new Date(draw.generatedAt).toLocaleString()}`;
+      drawSheet.getCell('A2').font = { italic: true, color: { argb: 'FF5B6E72' } };
+      drawSheet.getCell('A2').alignment = { vertical: 'middle' };
+      drawSheet.getRow(2).height = 24;
+      drawSheet.views = [{ state: 'frozen', ySplit: 4, showGridLines: false, zoomScale: 80 }];
+      drawSheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+      const cardBorder = { style: 'thin' as const, color: { argb: 'FFCFDAD8' } };
+      const sideBorders = { left: cardBorder, right: cardBorder };
+      const teamFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFFFFFFF' } };
+      const winnerFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FFE3F3D0' } };
+      const titleFill = { type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: 'FF0F5C63' } };
+
+      rounds.forEach((round, roundIndex) => {
+        const header = drawSheet.getCell(4, roundIndex + 1);
+        header.value = draw.format === 'RoundRobin' ? `Round ${round.roundNumber}` : round.label;
+        header.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 12 };
+        header.fill = titleFill;
+        header.alignment = { vertical: 'middle', horizontal: 'center' };
+        header.border = { bottom: cardBorder };
+        round.matches.forEach((match, matchIndex) => {
+          const fixture = fixtureById.get(match.id);
+          if (!fixture) return;
+          const row = draw.format === 'RoundRobin'
+            ? 5 + matchIndex * 5
+            : 5 + 2 * (2 ** roundIndex - 1) + (match.matchNumber - 1) * 4 * (2 ** roundIndex);
+          const column = roundIndex + 1;
+          const player1Cell = drawSheet.getCell(row, column);
+          const player2Cell = drawSheet.getCell(row + 1, column);
+          const resultCell = drawSheet.getCell(row + 2, column);
+          const detailsCell = drawSheet.getCell(row + 3, column);
+          const isPlayer1Winner = !!match.winnerId && match.winnerId === match.player1Id;
+          const isPlayer2Winner = !!match.winnerId && match.winnerId === match.player2Id;
+
+          player1Cell.value = fixture.player1;
+          player2Cell.value = fixture.player2;
+          player1Cell.font = { bold: isPlayer1Winner, color: { argb: isPlayer1Winner ? 'FF16794B' : 'FF14262B' } };
+          player2Cell.font = { bold: isPlayer2Winner, color: { argb: isPlayer2Winner ? 'FF16794B' : 'FF14262B' } };
+          player1Cell.fill = isPlayer1Winner ? winnerFill : teamFill;
+          player2Cell.fill = isPlayer2Winner ? winnerFill : teamFill;
+          player1Cell.border = { ...sideBorders, top: cardBorder };
+          player2Cell.border = { ...sideBorders, bottom: cardBorder };
+          player1Cell.alignment = { vertical: 'middle', wrapText: true };
+          player2Cell.alignment = { vertical: 'middle', wrapText: true };
+          drawSheet.getRow(row).height = 30;
+          drawSheet.getRow(row + 1).height = 30;
+
+          resultCell.value = `Match ${match.matchNumber} · ${match.status}${match.score ? ` · ${match.score}` : ''}`;
+          resultCell.font = { bold: true, color: { argb: 'FF14262B' } };
+          resultCell.fill = ['Complete', 'Retired', 'Walkover'].includes(match.status)
+            ? winnerFill
+            : match.status === 'InProgress'
+              ? { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF2CC' } }
+              : teamFill;
+          resultCell.border = sideBorders;
+          resultCell.alignment = { vertical: 'middle', wrapText: true };
+          drawSheet.getRow(row + 2).height = 22;
+
+          const schedule = fixture.scheduledAt ? fixture.scheduledAt.toLocaleString() : 'Not scheduled';
+          const court = match.court || 'Court not assigned';
+          const official = match.assignedOfficialName || 'Official not assigned';
+          detailsCell.value = `${court} · ${schedule} · ${official}`;
+          detailsCell.font = { size: 9, color: { argb: 'FF5B6E72' } };
+          detailsCell.alignment = { vertical: 'middle', wrapText: true };
+          detailsCell.border = { ...sideBorders, bottom: cardBorder };
+          drawSheet.getRow(row + 3).height = 30;
+        });
+      });
+
+      const fixturesSheet = workbook.addWorksheet('Fixtures');
+      fixturesSheet.columns = [
+        { header: 'Round', key: 'round', width: 22 },
+        { header: 'Match', key: 'match', width: 10 },
+        { header: 'Player / team 1', key: 'player1', width: 30 },
+        { header: 'Player / team 2', key: 'player2', width: 30 },
+        { header: 'Status', key: 'status', width: 16 },
+        { header: 'Score', key: 'score', width: 18 },
+        { header: 'Winner', key: 'winner', width: 30 },
+        { header: 'Court', key: 'court', width: 18 },
+        { header: 'Scheduled at', key: 'scheduledAt', width: 22, style: { numFmt: 'yyyy-mm-dd hh:mm' } },
+        { header: 'Official', key: 'official', width: 26 },
+        { header: 'Match rules', key: 'rules', width: 26 },
+      ];
+      fixtureRows.forEach(({ match, round, player1, player2, winner, scheduledAt }) => {
+        fixturesSheet.addRow({
+          round,
+          match: match.matchNumber,
+          player1,
+          player2,
+          status: match.status,
+          score: match.score ?? '',
+          winner,
+          court: match.court ?? '',
+          scheduledAt: scheduledAt ?? '',
+          official: match.assignedOfficialName ?? '',
+          rules: `${match.bestOf === 1 ? 'Single game' : `Best of ${match.bestOf}`}, ${match.pointsToWin} points`,
+        });
+      });
+
+      const fixturesHeader = fixturesSheet.getRow(1);
+      fixturesHeader.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      fixturesHeader.fill = titleFill;
+      fixturesHeader.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      fixturesHeader.height = 30;
+      fixturesSheet.eachRow((row, rowNumber) => {
+        if (rowNumber === 1) return;
+        row.height = 32;
+        row.alignment = { vertical: 'middle', wrapText: true };
+        row.eachCell((cell, columnNumber) => {
+          cell.border = { bottom: cardBorder };
+          if (rowNumber % 2 === 0) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F7F6' } };
+          if ([2, 5, 6].includes(columnNumber)) cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+        });
+        const statusCell = row.getCell(5);
+        if (['Complete', 'Retired', 'Walkover'].includes(String(statusCell.value))) {
+          statusCell.font = { bold: true, color: { argb: 'FF16794B' } };
+        }
+        if (row.getCell(7).value) row.getCell(7).fill = winnerFill;
+      });
+      fixturesSheet.autoFilter = { from: 'A1', to: 'K1' };
+      fixturesSheet.views = [{ state: 'frozen', ySplit: 1 }];
+      fixturesSheet.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+
+      const detailsSheet = workbook.addWorksheet('Event details');
+      detailsSheet.columns = [{ width: 22 }, { width: 42 }];
+      detailsSheet.mergeCells('A1:B1');
+      detailsSheet.getCell('A1').value = 'Tournament event';
+      detailsSheet.getCell('A1').font = { bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
+      detailsSheet.getCell('A1').fill = titleFill;
+      detailsSheet.getRow(1).height = 28;
+      detailsSheet.addRows([
+        ['Tournament', this.tournamentName()],
+        ['Event', this.eventName()],
+        ['Format', draw.format],
+        ['Draw status', draw.status],
+        ['Generated at', new Date(draw.generatedAt)],
+      ]);
+      detailsSheet.getColumn(1).font = { bold: true };
+      detailsSheet.getCell('B6').numFmt = 'yyyy-mm-dd hh:mm';
+      detailsSheet.eachRow((row, rowNumber) => {
+        if (rowNumber > 1) {
+          row.height = 24;
+          row.eachCell((cell) => { cell.border = { bottom: cardBorder }; });
+        }
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${this.exportFilePart(this.tournamentName())}-${this.exportFilePart(this.eventName())}-fixtures.xlsx`;
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 0);
+      }
+    } catch (error) {
+      this.error.set(error instanceof Error ? `Could not export fixtures: ${error.message}` : 'Could not export fixtures.');
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  private exportFilePart(value: string) {
+    return value.replace(/[<>:"\/\\|?*\u0000-\u001F]/g, '-').trim().replace(/\s+/g, '-').replace(/-+/g, '-') || 'tournament';
   }
 
   protected swap(firstPlayerId: string, secondPlayerId: string) {
