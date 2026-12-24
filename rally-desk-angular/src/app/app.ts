@@ -40,6 +40,8 @@ import { Role, Store } from './core/store';
             @if (current.roles.includes('Admin')) {
               <div class="sep">Administration</div>
               <a routerLink="/admin" routerLinkActive="on">Modules and users</a>
+              <a routerLink="/admin/dynamodb-items" routerLinkActive="on">DynamoDB items</a>
+              <a routerLink="/admin/mysql-players" routerLinkActive="on">MySQL players</a>
             }
           }
         </nav>

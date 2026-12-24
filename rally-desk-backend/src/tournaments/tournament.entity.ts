@@ -12,7 +12,10 @@ export class Tournament {
   @Column({ type: 'varchar', default: 'draft' }) status: 'draft' | 'open';
   @OneToMany(() => TournamentEvent, (e) => e.tournament, { cascade: true, eager: true }) events: TournamentEvent[];
   @CreateDateColumn() createdAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setId() {
+    this.id ??= randomUUID();
+    this.createdAt ??= new Date();
+  }
 }
 
 @Entity()

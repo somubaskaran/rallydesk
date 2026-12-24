@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BeforeInsert, Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { BeforeInsert, BeforeUpdate, Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('app_users')
 export class AppUser {
@@ -10,7 +10,13 @@ export class AppUser {
   @Column({ type: 'boolean', default: true }) active: boolean;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('roles')

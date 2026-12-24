@@ -19,6 +19,8 @@ export const routes: Routes = [
   { path: 'members', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/members').then((m) => m.Members) },
   { path: 'membership-batches', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/batches').then((m) => m.MembershipBatches) },
   { path: 'admin', canActivate: [authGuard], loadComponent: () => import('./features/admin/settings').then((m) => m.Settings) },
+  { path: 'admin/dynamodb-items', canActivate: [authGuard], loadComponent: () => import('./features/admin/dynamodb-items').then((m) => m.DynamoDBItemsPage) },
+  { path: 'admin/mysql-players', canActivate: [authGuard], loadComponent: () => import('./features/admin/mysql-players').then((m) => m.MySqlPlayersPage) },
   { path: 'ops/coaching', pathMatch: 'full', redirectTo: 'ops/coaching/students' },
   { path: 'ops/coaching/students/:enrollmentId', data: { moduleKey: 'coaching', coachAllowed: true }, canActivate: [authGuard, moduleGuard], loadComponent: () => import('./features/coaching/student-detail').then((m) => m.CoachingStudentDetail) },
   { path: 'ops/coaching/students', data: { moduleKey: 'coaching', coachAllowed: true }, canActivate: [authGuard, moduleGuard], loadComponent: () => import('./features/coaching/students').then((m) => m.CoachingStudents) },

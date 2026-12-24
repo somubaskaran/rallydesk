@@ -14,7 +14,10 @@ export class TournamentRegistration {
   @Column({ length: 20, default: 'Registered' }) status: 'Registered' | 'Withdrawn';
   @Column({ length: 20, default: 'Pending' }) paymentStatus: 'Pending' | 'Paid' | 'Waived' | 'Refunded';
   @CreateDateColumn() registeredAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.registeredAt ??= new Date();
+  }
 }
 
 @Entity('tournament_draws')
@@ -26,7 +29,10 @@ export class TournamentDraw {
   @Column({ length: 20, default: 'Knockout' }) format: 'Knockout' | 'RoundRobin';
   @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Complete';
   @CreateDateColumn() generatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.generatedAt ??= new Date();
+  }
 }
 
 @Entity('tournament_matches')
@@ -65,5 +71,8 @@ export class TournamentMatchPoint {
   @Column({ type: 'int' }) player2Score: number;
   @Column({ type: 'char', length: 36, nullable: true }) gameWinnerId: string | null;
   @CreateDateColumn() recordedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.recordedAt ??= new Date();
+  }
 }

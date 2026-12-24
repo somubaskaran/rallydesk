@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BeforeInsert, Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { BeforeInsert, BeforeUpdate, Column, CreateDateColumn, Entity, Index, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('court_bookings')
 @Index('idx_court_booking_slot', ['court', 'bookingDate', 'startTime', 'endTime'])
@@ -15,7 +15,13 @@ export class CourtBooking {
   @Column({ length: 20, default: 'UPI' }) paymentMethod: 'UPI' | 'Card' | 'Cash' | 'Unpaid';
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('coaching_batches')
@@ -29,7 +35,13 @@ export class CoachingBatch {
   @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Inactive';
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('coaching_enrollments')
@@ -44,7 +56,10 @@ export class CoachingEnrollment {
   @Column({ length: 500, default: '' }) notes: string;
   @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Inactive' | 'Withdrawn';
   @CreateDateColumn() createdAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.createdAt ??= new Date();
+  }
 }
 
 @Entity('coaching_payment_history')
@@ -57,7 +72,10 @@ export class CoachingPaymentHistory {
   @Column({ length: 255, default: '' }) note: string;
   @Column({ length: 254, default: 'System' }) recordedBy: string;
   @CreateDateColumn({ type: 'datetime', precision: 6 }) recordedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.recordedAt ??= new Date();
+  }
 }
 
 @Entity('membership_batches')
@@ -73,7 +91,13 @@ export class MembershipBatch {
   @Column({ length: 20, default: 'Active' }) status: 'Active' | 'Inactive';
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('court_memberships')
@@ -90,7 +114,13 @@ export class CourtMembership {
   @Column({ length: 500, default: '' }) notes: string;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('court_membership_payments')
@@ -108,7 +138,13 @@ export class CourtMembershipPayment {
   @Column({ length: 120, default: 'System' }) recordedBy: string;
   @CreateDateColumn() recordedAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.recordedAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('inventory_items')
@@ -120,7 +156,11 @@ export class InventoryItem {
   @Column({ type: 'int', default: 5 }) reorderAt: number;
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 }) unitPrice: string;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.updatedAt ??= new Date();
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }
 
 @Entity('finance_entries')
@@ -133,5 +173,8 @@ export class FinanceEntry {
   @Column({ type: 'date' }) entryDate: string;
   @Column({ length: 30, default: 'Recorded' }) status: 'Recorded' | 'Pending' | 'Paid';
   @CreateDateColumn() createdAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    this.id ??= randomUUID();
+    this.createdAt ??= new Date();
+  }
 }

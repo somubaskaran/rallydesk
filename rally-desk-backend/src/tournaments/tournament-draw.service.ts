@@ -67,9 +67,10 @@ export class TournamentDrawService {
       existing.status = 'Registered';
       existing.seed = dto.seed ?? null;
       existing.partnerPlayerId = dto.partnerPlayerId ?? null;
+      existing.registeredAt = new Date();
       return this.registrations.save(existing);
     }
-    return this.registrations.save(this.registrations.create({ tournamentId, eventId, playerId: dto.playerId, partnerPlayerId: dto.partnerPlayerId ?? null, seed: dto.seed ?? null, status: 'Registered', paymentStatus: 'Pending' }));
+    return this.registrations.save(this.registrations.create({ tournamentId, eventId, playerId: dto.playerId, partnerPlayerId: dto.partnerPlayerId ?? null, seed: dto.seed ?? null, status: 'Registered', paymentStatus: 'Pending', registeredAt: new Date() }));
   }
 
   async withdrawPlayer(tournamentId: string, eventId: string, playerId: string) {

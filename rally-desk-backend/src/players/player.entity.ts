@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { BeforeInsert, Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
+import { BeforeInsert, BeforeUpdate, Column, CreateDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
 @Entity('players')
 export class Player {
@@ -17,5 +17,11 @@ export class Player {
   @Column({ type: 'date', nullable: true }) membershipExpiresAt: string | null;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
-  @BeforeInsert() setId() { this.id ??= randomUUID(); }
+  @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
+    this.id ??= randomUUID();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
+  }
+  @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }

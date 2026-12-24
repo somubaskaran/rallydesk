@@ -1,0 +1,10 @@
+{
+  "name": "rallydesk-sample-lambda",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1019.0",
+    "@aws-sdk/lib-dynamodb": "^3.1019.0",
+    "mysql2": "^3.27.0"
+  }
+}
