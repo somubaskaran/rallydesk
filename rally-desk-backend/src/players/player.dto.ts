@@ -1,4 +1,5 @@
 import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { NullTextToNull } from '../common/null-text-to-null.decorator';
 
 export class PlayerDto {
   @IsString() @IsNotEmpty() @MaxLength(120) name: string;
@@ -11,5 +12,5 @@ export class PlayerDto {
   @IsOptional() @IsIn(['Right', 'Left']) playingHand?: string;
   @IsOptional() @IsIn(['Active', 'Pending', 'Expired']) membership?: string;
   @IsOptional() @IsString() @MaxLength(120) coach?: string;
-  @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) membershipExpiresAt?: string;
+  @NullTextToNull() @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) membershipExpiresAt?: string | null;
 }

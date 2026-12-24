@@ -1,5 +1,6 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ArrayMinSize, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, Min, ValidateNested } from 'class-validator';
+import { NullTextToNull } from '../common/null-text-to-null.decorator';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,8 +26,12 @@ export class TournamentDto {
 
 export class RegistrationDto {
   @IsUUID() playerId: string;
-  @IsOptional() @IsUUID() partnerPlayerId?: string;
-  @IsOptional() @Type(() => Number) @IsInt() @Min(1) seed?: number;
+  @NullTextToNull() @IsOptional() @IsUUID() partnerPlayerId?: string | null;
+  @Transform(({ value }) => {
+    if (typeof value === 'string' && value.trim().toLowerCase() === 'null') return null;
+    return value === undefined || value === null ? value : Number(value);
+  }, { toClassOnly: true })
+  @IsOptional() @IsInt() @Min(1) seed?: number | null;
 }
 
 export class RegistrationPaymentDto {
@@ -35,7 +40,7 @@ export class RegistrationPaymentDto {
 
 export class MatchResultDto {
   @IsUUID() winnerId: string;
-  @IsOptional() @IsString() @MaxLength(100) score?: string;
+  @NullTextToNull() @IsOptional() @IsString() @MaxLength(100) score?: string | null;
   @IsIn(['Complete', 'Walkover', 'Retired']) status: 'Complete' | 'Walkover' | 'Retired';
 }
 

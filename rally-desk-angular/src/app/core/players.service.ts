@@ -17,6 +17,23 @@ export interface PlayerRecord {
   membershipExpiresAt?: string | null;
 }
 
+export interface PlayerTournamentHistoryRecord {
+  registrationId: string;
+  tournamentId: string;
+  tournamentName: string;
+  venue: string;
+  startDate: string;
+  endDate: string;
+  eventId: string;
+  eventName: string;
+  eventAgeGroup: string;
+  registrationStatus: 'Registered' | 'Withdrawn';
+  paymentStatus: 'Pending' | 'Paid' | 'Waived' | 'Refunded';
+  seed: number | null;
+  registeredAt: string;
+  partnerName: string | null;
+}
+
 export type PlayerInput = Omit<PlayerRecord, 'id'>;
 
 @Injectable({ providedIn: 'root' })
@@ -32,6 +49,8 @@ export class PlayersService {
     });
   }
 
+  get(id: string) { return this.http.get<PlayerRecord>(`${API}/players/${id}`); }
+  tournamentHistory(id: string) { return this.http.get<PlayerTournamentHistoryRecord[]>(`${API}/players/${id}/tournament-history`); }
   create(input: PlayerInput) { return this.http.post<PlayerRecord>(`${API}/players`, input); }
   update(id: string, input: PlayerInput) { return this.http.put<PlayerRecord>(`${API}/players/${id}`, input); }
   remove(id: string) { return this.http.delete<{ id: string; deleted: boolean }>(`${API}/players/${id}`); }

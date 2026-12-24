@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { MembershipBatchInput, MembershipBatchRecord, MembershipsService } from '../../core/memberships.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -41,6 +42,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 export class MembershipBatches implements OnInit {
   protected readonly memberships = inject(MembershipsService);
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly weekdays = WEEKDAYS;
   protected readonly days = signal<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
   protected readonly showForm = signal(false);
@@ -68,8 +70,9 @@ export class MembershipBatches implements OnInit {
   }
   protected cancelEdit() { this.editingId.set(null); this.showForm.set(false); this.draft = this.blankDraft(); this.clearMessages(); }
 
-  protected saveBatch() {
+  protected async saveBatch() {
     if (!this.days().length) { this.error.set('Choose at least one day for this recurring court batch.'); return; }
+    if (!(await this.confirmation.confirm(this.editingId() ? 'Save changes to this court batch?' : 'Create this court batch?'))) return;
     const input: MembershipBatchInput = { ...this.draft, daysOfWeek: this.days().join(',') };
     this.busy.set(true); this.clearMessages();
     const id = this.editingId();

@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService, ManagedUser } from '../../core/auth.service';
 import { Role, Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coach', 'Umpire', 'Referee', 'Player'];
 
@@ -51,6 +52,7 @@ const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coa
 })
 export class Settings implements OnInit {
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   private readonly auth = inject(AuthService);
   protected readonly allRoles = ALL_ROLES;
   protected readonly users = signal<ManagedUser[]>([]);
@@ -86,8 +88,9 @@ export class Settings implements OnInit {
 
   protected cancelEdit() { this.editingId.set(null); }
 
-  protected saveEdit() {
+  protected async saveEdit() {
     const id = this.editingId(); if (!id) return;
+    if (!(await this.confirmation.confirm('Save changes to this account?'))) return;
     this.updating.set(true); this.error.set(''); this.message.set('');
     this.auth.updateUser(id, { displayName: this.editDisplayName, email: this.editEmail, roles: this.editRoles(), active: this.editActive }).subscribe({
       next: () => { this.editingId.set(null); this.message.set('Account updated.'); this.updating.set(false); this.loadUsers(); },
@@ -100,7 +103,8 @@ export class Settings implements OnInit {
     this.auth.users().subscribe({ next: (users) => { this.users.set(users); this.loading.set(false); }, error: (e) => { this.error.set(this.errorMessage(e)); this.loading.set(false); } });
   }
 
-  protected createUser() {
+  protected async createUser() {
+    if (!(await this.confirmation.confirm('Create this account?'))) return;
     this.busy.set(true); this.error.set(''); this.message.set('');
     this.auth.createUser(this.displayName, this.email, this.password, this.selectedRoles()).subscribe({
       next: () => { this.displayName = ''; this.email = ''; this.password = ''; this.message.set('Account created.'); this.loadUsers(); this.busy.set(false); },

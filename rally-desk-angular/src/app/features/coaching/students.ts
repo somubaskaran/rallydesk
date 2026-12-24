@@ -6,6 +6,7 @@ import { CoachingEnrollmentInput, CoachingService } from '../../core/coaching.se
 import { PlayerInput, PlayerRecord, PlayersService } from '../../core/players.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 const blankStudent = (): PlayerInput => ({ name: '', email: '', phone: '', club: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Beginner', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
 const blankEnrollment = (): CoachingEnrollmentInput => ({ batchId: '', playerId: '', enrolledAt: new Date().toISOString().slice(0, 10), monthlyFee: 0, paymentStatus: 'Pending', notes: '' });
@@ -72,6 +73,7 @@ export class CoachingStudents implements OnInit {
   protected readonly coaching = inject(CoachingService);
   protected readonly players = inject(PlayersService);
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   private readonly router = inject(Router);
   protected readonly showAdd = signal(false);
   protected readonly mode = signal<'existing' | 'new'>('existing');
@@ -109,7 +111,8 @@ export class CoachingStudents implements OnInit {
   protected enrollExisting() {
     this.submitEnrollment(this.existing, () => { this.existing = blankEnrollment(); this.showAdd.set(false); });
   }
-  protected createAndEnroll() {
+  protected async createAndEnroll() {
+    if (!(await this.confirmation.confirm('Create this student profile and enroll them in the selected batch?'))) return;
     this.error.set(''); this.success.set(''); this.busy.set(true);
     this.players.create(this.student).subscribe({
       next: (player) => this.coaching.enroll({ ...this.newEnrollment, playerId: player.id, monthlyFee: Number(this.newEnrollment.monthlyFee) }).subscribe({
@@ -119,7 +122,8 @@ export class CoachingStudents implements OnInit {
       error: (e) => { this.busy.set(false); this.error.set(this.message(e)); },
     });
   }
-  private submitEnrollment(input: CoachingEnrollmentInput, reset: () => void) {
+  private async submitEnrollment(input: CoachingEnrollmentInput, reset: () => void) {
+    if (!(await this.confirmation.confirm('Enroll this student in the selected coaching batch?'))) return;
     this.error.set(''); this.success.set(''); this.busy.set(true);
     this.coaching.enroll({ ...input, monthlyFee: Number(input.monthlyFee) }).subscribe({
       next: () => { reset(); this.finish('Student enrolled in the coaching batch.'); },

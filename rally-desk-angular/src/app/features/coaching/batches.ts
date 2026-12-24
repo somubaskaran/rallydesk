@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { CoachingService } from '../../core/coaching.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 @Component({
   selector: 'app-coaching-batches',
@@ -31,6 +32,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
 export class CoachingBatches implements OnInit {
   protected readonly coaching = inject(CoachingService);
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly success = signal('');
@@ -38,7 +40,8 @@ export class CoachingBatches implements OnInit {
 
   ngOnInit() { this.coaching.load(); }
   protected canManage() { return ['Admin', 'Organizer', 'Coach'].includes(this.store.role()); }
-  protected createBatch() {
+  protected async createBatch() {
+    if (!(await this.confirmation.confirm('Create this coaching batch?'))) return;
     this.busy.set(true); this.error.set(''); this.success.set('');
     this.coaching.createBatch(this.draft.name, this.draft.coach, this.draft.schedule, Number(this.draft.capacity)).subscribe({
       next: () => { this.draft = { name: '', coach: '', schedule: '', capacity: 20 }; this.busy.set(false); this.success.set('Coaching batch created.'); this.coaching.load(); },

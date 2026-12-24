@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 @Component({
   selector: 'app-login',
@@ -30,6 +31,7 @@ import { AuthService } from '../../core/auth.service';
 export class Login implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly needsSetup = signal<boolean | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -41,7 +43,8 @@ export class Login implements OnInit {
     this.auth.bootstrapStatus().subscribe({ next: (result) => this.needsSetup.set(result.needsSetup), error: () => this.error.set('Cannot connect to the API.') });
   }
 
-  protected createAdmin() {
+  protected async createAdmin() {
+    if (!(await this.confirmation.confirm('Create the initial Admin account?'))) return;
     this.busy.set(true); this.error.set('');
     this.auth.bootstrapAdmin(this.displayName, this.email, this.password).subscribe({
       next: () => this.router.navigate(['/dashboard']),

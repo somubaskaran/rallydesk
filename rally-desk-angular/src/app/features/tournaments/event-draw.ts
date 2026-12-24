@@ -7,6 +7,7 @@ import { TournamentEventsService, TournamentDrawRecord, EventRegistration, DrawM
 import { TournamentsService } from '../../core/tournaments.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 @Component({
   selector: 'app-event-draw',
@@ -37,7 +38,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
         @if (draw()) { <p class="note warning">Adding a player rebuilds the bracket and may change pairings. This is available only before any first-round match has started.</p> }
       }
       <div class="scroll"><table appDataGrid><thead><tr><th>Seed</th><th>{{ isDoubles() ? 'Team' : 'Player' }}</th><th>Partner</th><th>Club</th><th>Membership</th><th>Payment</th>@if (!draw() && store.canAdmin()) { <th>Action</th> }</tr></thead><tbody>
-        @for (r of registrations(); track r.id) { <tr><td>{{ r.seed || '-' }}</td><td>{{ r.player?.name || 'Player unavailable' }}</td><td>{{ r.partner?.name || (isDoubles() ? 'Partner missing' : '-') }}</td><td>{{ r.player?.club || '-' }}</td><td>{{ r.player?.membership || '-' }}</td><td>@if (store.canAdmin()) { <div class="payment"><select #payment [value]="r.paymentStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option><option value="Waived">Waived</option><option value="Refunded">Refunded</option></select><button class="btn alt" [disabled]="busy()" (click)="updatePayment(r,payment.value)">Save</button></div> } @else { {{ r.paymentStatus }} }</td>@if (!draw() && store.canAdmin()) { <td><button class="btn alt" (click)="withdraw(r.playerId)">Remove</button></td> }</tr> }
+        @for (r of registrations(); track r.id) { <tr><td>{{ r.seed || '-' }}</td><td>@if (r.player) { <a class="player-link" [routerLink]="['/players',r.player.id]">{{ r.player.name }}</a> } @else { Player unavailable }</td><td>@if (r.partner) { <a class="player-link" [routerLink]="['/players',r.partner.id]">{{ r.partner.name }}</a> } @else { {{ isDoubles() ? 'Partner missing' : '-' }} }</td><td>{{ r.player?.club || '-' }}</td><td>{{ r.player?.membership || '-' }}</td><td>@if (store.canAdmin()) { <div class="payment"><select #payment [value]="r.paymentStatus"><option value="Pending">Pending</option><option value="Paid">Paid</option><option value="Waived">Waived</option><option value="Refunded">Refunded</option></select><button class="btn alt" [disabled]="busy()" (click)="updatePayment(r,payment.value)">Save</button></div> } @else { {{ r.paymentStatus }} }</td>@if (!draw() && store.canAdmin()) { <td><button class="btn alt" (click)="withdraw(r.playerId)">Remove</button></td> }</tr> }
         @empty { <tr><td [attr.colspan]="!draw() && store.canAdmin() ? 7 : 6">No players registered for this event.</td></tr> }
       </tbody>
       </table></div>
@@ -79,7 +80,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
     }
   `,
   styles: `
-    .card{margin-top:18px}.row-head,.draw-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.row-head h3,.draw-head h3{margin:0}.row-head .note,.draw-head .note{margin:3px 0 0}.draw-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.register-row{align-items:end;margin-top:16px}.register-row>a{font-size:14px}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field select,.field input{min-width:180px}.payment{display:flex;align-items:center;gap:5px}.payment select{min-width:100px}.payment .btn{padding:5px 8px}.err{color:#b42318}.badge{border:1px solid var(--line);border-radius:12px;padding:3px 10px}.draw-head{margin:22px 0 12px}.bracket{display:flex;gap:18px;min-width:max-content;padding:6px 0 16px}.round{display:flex;flex-direction:column;justify-content:space-around;gap:14px;width:245px}.round>h3{font-size:15px;color:var(--mute)}.match{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:9px;display:grid;gap:5px}.player{display:flex;justify-content:space-between;gap:8px;padding:5px}.player+.player{border-top:1px solid var(--line)}.winner{background:var(--win);font-weight:700}.match small{color:var(--mute)}.scoring-link{display:block;text-align:center;text-decoration:none;font-size:12px;padding:7px 8px}.edit-draw{padding:16px}.edit-draw h3{margin:0}.warning{font-size:13px}.standings{padding:16px}.standings h3{margin-top:0}.standings .note{margin-bottom:0}.standings table{min-width:620px}@media(max-width:640px){.row-head,.draw-head{align-items:flex-start;flex-direction:column}}
+    .card{margin-top:18px}.row-head,.draw-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.row-head h3,.draw-head h3{margin:0}.row-head .note,.draw-head .note{margin:3px 0 0}.draw-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.register-row{align-items:end;margin-top:16px}.register-row>a{font-size:14px}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field select,.field input{min-width:180px}.payment{display:flex;align-items:center;gap:5px}.payment select{min-width:100px}.payment .btn{padding:5px 8px}.player-link{color:var(--court);font-weight:650;text-decoration:none}.player-link:hover{text-decoration:underline}.err{color:#b42318}.badge{border:1px solid var(--line);border-radius:12px;padding:3px 10px}.draw-head{margin:22px 0 12px}.bracket{display:flex;gap:18px;min-width:max-content;padding:6px 0 16px}.round{display:flex;flex-direction:column;justify-content:space-around;gap:14px;width:245px}.round>h3{font-size:15px;color:var(--mute)}.match{background:var(--surf);border:1px solid var(--line);border-radius:8px;padding:9px;display:grid;gap:5px}.player{display:flex;justify-content:space-between;gap:8px;padding:5px}.player+.player{border-top:1px solid var(--line)}.winner{background:var(--win);font-weight:700}.match small{color:var(--mute)}.scoring-link{display:block;text-align:center;text-decoration:none;font-size:12px;padding:7px 8px}.edit-draw{padding:16px}.edit-draw h3{margin:0}.warning{font-size:13px}.standings{padding:16px}.standings h3{margin-top:0}.standings .note{margin-bottom:0}.standings table{min-width:620px}@media(max-width:640px){.row-head,.draw-head{align-items:flex-start;flex-direction:column}}
   `,
 })
 export class EventDraw implements OnInit {
@@ -88,6 +89,7 @@ export class EventDraw implements OnInit {
   private readonly tournaments = inject(TournamentsService);
   private readonly api = inject(TournamentEventsService);
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly players = inject(PlayersService);
   protected readonly eventName = signal('');
   protected readonly tournamentName = signal('');
@@ -126,10 +128,13 @@ export class EventDraw implements OnInit {
     this.reloadDraw();
   }
 
-  protected register(playerId: string, partnerPlayerId: string, seedText: string) {
+  protected async register(playerId: string, partnerPlayerId: string, seedText: string) {
     if (!playerId) { this.error.set('Select a player first.'); return; }
     if (this.isDoubles() && !partnerPlayerId) { this.error.set('Select a partner for this doubles event.'); return; }
     if (this.isDoubles() && playerId === partnerPlayerId) { this.error.set('Choose two different players for the team.'); return; }
+    if (!(await this.confirmation.confirm(this.draw()
+      ? 'Add this entry and rebuild the draw? Pairings may change.'
+      : `Add this ${this.isDoubles() ? 'team' : 'player'} to the event?`))) return;
     this.busy.set(true); this.error.set('');
     const seed = seedText ? Number(seedText) : undefined;
     this.api.register(this.id(), this.eventId(), playerId, this.isDoubles() ? partnerPlayerId : undefined, seed).subscribe({
@@ -367,9 +372,10 @@ export class EventDraw implements OnInit {
     return value.replace(/[<>:"\/\\|?*\u0000-\u001F]/g, '-').trim().replace(/\s+/g, '-').replace(/-+/g, '-') || 'tournament';
   }
 
-  protected swap(firstPlayerId: string, secondPlayerId: string) {
+  protected async swap(firstPlayerId: string, secondPlayerId: string) {
     if (!firstPlayerId || !secondPlayerId) { this.error.set('Choose both players to swap.'); return; }
     if (firstPlayerId === secondPlayerId) { this.error.set('Choose two different players to swap.'); return; }
+    if (!(await this.confirmation.confirm('Swap these players in the first-round draw?'))) return;
     this.busy.set(true); this.error.set('');
     this.api.swapPlayers(this.id(), this.eventId(), firstPlayerId, secondPlayerId).subscribe({
       next: (draw) => { this.draw.set(draw); this.reloadRegistrations(); this.busy.set(false); },
@@ -377,15 +383,18 @@ export class EventDraw implements OnInit {
     });
   }
 
-  protected withdraw(playerId: string) {
+  protected async withdraw(playerId: string) {
+    const registration = this.registrations().find((row) => row.playerId === playerId);
+    if (!(await this.confirmation.confirm(`Remove ${registration?.player?.name ?? 'this player'} from the event?`))) return;
     this.api.withdraw(this.id(), this.eventId(), playerId).subscribe({
       next: () => this.reloadRegistrations(),
       error: (e) => this.error.set(this.message(e)),
     });
   }
 
-  protected updatePayment(registration: EventRegistration, value: string) {
+  protected async updatePayment(registration: EventRegistration, value: string) {
     if (!['Pending', 'Paid', 'Waived', 'Refunded'].includes(value)) return;
+    if (!(await this.confirmation.confirm(`Save the payment status "${value}" for this registration?`))) return;
     this.busy.set(true); this.error.set('');
     this.api.updatePaymentStatus(this.id(), this.eventId(), registration.id, value as EventRegistration['paymentStatus']).subscribe({
       next: (updated) => {
@@ -396,7 +405,8 @@ export class EventDraw implements OnInit {
     });
   }
 
-  protected generate() {
+  protected async generate() {
+    if (!(await this.confirmation.confirm('Generate the draw for this event?'))) return;
     this.busy.set(true); this.error.set('');
     this.api.generate(this.id(), this.eventId()).subscribe({
       next: (draw) => { this.draw.set(draw); this.busy.set(false); },
@@ -404,7 +414,8 @@ export class EventDraw implements OnInit {
     });
   }
 
-  protected saveResult(match: DrawMatch, winnerId: string, score: string) {
+  protected async saveResult(match: DrawMatch, winnerId: string, score: string) {
+    if (!(await this.confirmation.confirm('Save this match result?'))) return;
     this.api.result(this.id(), this.eventId(), match.id, winnerId, score).subscribe({
       next: (draw) => this.draw.set(draw),
       error: (e) => this.error.set(this.message(e)),

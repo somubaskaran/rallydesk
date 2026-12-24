@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MemberDetail, MemberPaymentInput, MemberPaymentRecord, MembershipsService } from '../../core/memberships.service';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 @Component({
   selector: 'app-member-detail',
@@ -37,6 +38,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
 export class MemberDetailPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly service = inject(MembershipsService);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly member = signal<MemberDetail | null>(null);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -49,7 +51,8 @@ export class MemberDetailPage implements OnInit {
     this.error.set(''); this.success.set('');
   }
   protected resetDraft() { this.draft = this.blank(); this.error.set(''); this.success.set(''); }
-  protected savePayment() {
+  protected async savePayment() {
+    if (!(await this.confirmation.confirm(`Save the payment for ${this.draft.billingMonth}?`))) return;
     this.busy.set(true); this.error.set(''); this.success.set('');
     this.service.updateMemberPayment(this.memberId, { ...this.draft, amount: Number(this.draft.amount), paidAt: this.draft.paymentStatus === 'Paid' ? (this.draft.paidAt || new Date().toISOString().slice(0,10)) : null }).subscribe({
       next: (member) => { this.member.set(member); this.busy.set(false); this.success.set(`Payment for ${this.draft.billingMonth} updated.`); this.resetDraft(); },

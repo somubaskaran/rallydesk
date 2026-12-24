@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validato
 import { Router, RouterLink } from '@angular/router';
 import { Store } from '../../core/store';
 import { TournamentEvent, TournamentInput, TournamentsService } from '../../core/tournaments.service';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 const dateRules: ValidatorFn = (g): ValidationErrors | null => {
   const v = g.value;
@@ -50,15 +51,20 @@ const dateRules: ValidatorFn = (g): ValidationErrors | null => {
             </div>
           }
         </div>
-        @if (!readOnly()) { <div class="row" style="margin-top:12px"><button type="button" class="btn alt" (click)="addEvent()">Add event</button></div> }
+        @if (!readOnly()) { <div class="row add-event-actions"><button type="button" class="btn alt" (click)="addEvent()">Add event</button></div> }
       </div>
 
       @if (serverError()) { <p class="err">{{ serverError() }}</p> }
-      <div class="row">
+      <div class="row form-actions">
         <a class="btn alt" routerLink="/tournaments">Back to tournaments</a>
         @if (!readOnly()) { <button class="btn" type="submit">Save tournament</button> }
       </div>
     </form>
+  `,
+  styles: `
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .add-event-actions,.form-actions{justify-content:flex-end}
+    @media(max-width:600px){.grid{grid-template-columns:1fr}}
   `,
 })
 export class TournamentForm implements OnInit {
@@ -67,6 +73,7 @@ export class TournamentForm implements OnInit {
   private readonly svc = inject(TournamentsService);
   private readonly router = inject(Router);
   private readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
 
   protected readonly eventNames = ['Men’s singles', 'Women’s singles', 'Men’s doubles', 'Women’s doubles', 'Mixed doubles'];
   protected readonly ageGroups = ['Open', 'Under 13', 'Under 15', 'Under 17', 'Under 19', '35 and over'];
@@ -115,15 +122,21 @@ export class TournamentForm implements OnInit {
     });
   }
 
-  protected addEvent() { this.events.push(this.newEvent()); }
-  protected removeEvent(i: number) { this.events.removeAt(i); }
+  protected async addEvent() {
+    if (await this.confirmation.confirm('Add an event to this tournament?')) this.events.push(this.newEvent());
+  }
+  protected async removeEvent(i: number) {
+    if (!(await this.confirmation.confirm('Remove this event from the tournament form? It will be deleted when you save the tournament.'))) return;
+    this.events.removeAt(i);
+  }
   protected bad(name: string) { const c = this.form.get(name); return !!c && c.invalid && c.touched; }
   protected badEv(i: number, name: string) { const c = this.events.at(i).get(name); return !!c && c.invalid && c.touched; }
 
-  protected save() {
+  protected async save() {
     this.serverError.set('');
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
+    if (!(await this.confirmation.confirm(this.id() ? 'Save changes to this tournament?' : 'Create this tournament?'))) return;
     const v = this.form.getRawValue();
     const body: TournamentInput = { ...v, events: v.events.map((e) => ({ ...e, id: e.id || undefined })) };
     const id = this.id();

@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import { ValidateNested } from 'class-validator';
 import { IsDateString, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min } from 'class-validator';
 import { PlayerDto } from '../players/player.dto';
+import { NullTextToNull } from '../common/null-text-to-null.decorator';
 
 export class BookingDto {
   @IsString() @IsNotEmpty() @MaxLength(60) court: string;
@@ -58,7 +59,7 @@ export class MemberDto {
   @IsOptional() @ValidateNested() @Type(() => PlayerDto) profile?: PlayerDto;
   @IsUUID() batchId: string;
   @IsDateString() joinedAt: string;
-  @IsOptional() @IsDateString() expiresAt?: string | null;
+  @NullTextToNull() @IsOptional() @IsDateString() expiresAt?: string | null;
   @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) monthlyFee: number;
   @IsIn(['Pending', 'Paid', 'Overdue', 'Waived']) paymentStatus: 'Pending' | 'Paid' | 'Overdue' | 'Waived';
   @IsIn(['Active', 'Inactive']) status: 'Active' | 'Inactive';
@@ -69,7 +70,7 @@ export class MembershipPaymentDto {
   @Matches(/^\d{4}-(0[1-9]|1[0-2])$/) billingMonth: string;
   @IsIn(['Pending', 'Paid', 'Overdue', 'Waived']) paymentStatus: 'Pending' | 'Paid' | 'Overdue' | 'Waived';
   @Type(() => Number) @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) amount: number;
-  @IsOptional() @IsDateString() paidAt?: string | null;
+  @NullTextToNull() @IsOptional() @IsDateString() paidAt?: string | null;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 

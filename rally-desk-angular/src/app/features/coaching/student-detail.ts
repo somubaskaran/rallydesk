@@ -5,6 +5,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CoachingService, CoachingStudentDetail as CoachingStudentRecord } from '../../core/coaching.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 @Component({
   selector: 'app-coaching-student-detail',
@@ -54,6 +55,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
 export class CoachingStudentDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(CoachingService);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly store = inject(Store);
   protected readonly student = signal<CoachingStudentRecord | null>(null);
   protected readonly loading = signal(true);
@@ -69,16 +71,18 @@ export class CoachingStudentDetail implements OnInit {
   }
   protected canManage() { return ['Admin', 'Organizer', 'Coach'].includes(this.store.role()); }
 
-  protected updateStatus(record: CoachingStudentRecord) {
-    this.busy.set(true); this.error.set(''); this.message.set('');
+  protected async updateStatus(record: CoachingStudentRecord) {
     const status = record.status === 'Active' ? 'Inactive' : 'Active';
+    if (!(await this.confirmation.confirm(`${status === 'Active' ? 'Activate' : 'Deactivate'} this student?`))) return;
+    this.busy.set(true); this.error.set(''); this.message.set('');
     this.api.updateStudentStatus(record.id, status).subscribe({
       next: (updated) => { this.student.set(updated); this.busy.set(false); this.message.set(`Student ${status.toLowerCase()}.`); },
       error: (e) => { this.busy.set(false); this.error.set(this.errorMessage(e)); },
     });
   }
 
-  protected savePayment(record: CoachingStudentRecord) {
+  protected async savePayment(record: CoachingStudentRecord) {
+    if (!(await this.confirmation.confirm('Save this payment update?'))) return;
     this.busy.set(true); this.error.set(''); this.message.set('');
     this.api.updatePayment(record.id, { ...this.paymentDraft, amount: Number(this.paymentDraft.amount) }).subscribe({
       next: (updated) => {

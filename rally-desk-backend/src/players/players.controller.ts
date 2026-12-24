@@ -8,6 +8,7 @@ import { PlayersService } from './players.service';
 export class PlayersController {
   constructor(private readonly service: PlayersService) {}
   @Get() findAll() { return this.service.findAll(); }
+  @Get(':id/tournament-history') tournamentHistory(@Param('id', ParseUUIDPipe) id: string) { return this.service.tournamentHistory(id); }
   @Get(':id') findOne(@Param('id', ParseUUIDPipe) id: string) { return this.service.findOne(id); }
   @Post() create(@Body() dto: PlayerDto) { return this.service.create(dto); }
   @Put(':id') update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: PlayerDto) { return this.service.update(id, dto); }

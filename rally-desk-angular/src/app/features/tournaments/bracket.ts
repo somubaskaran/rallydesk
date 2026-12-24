@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { Store } from '../../core/store';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 @Component({
   selector: 'app-bracket',
@@ -11,7 +12,7 @@ import { Store } from '../../core/store';
       <div><strong>{{ store.stats().left }}</strong>matches left</div>
     </div>
     <div class="row">
-      <button class="btn" (click)="store.makeDraw()">{{ store.rounds().length ? 'Redraw bracket' : 'Generate draw' }}</button>
+      <button class="btn" (click)="makeDraw()">{{ store.rounds().length ? 'Redraw bracket' : 'Generate draw' }}</button>
     </div>
     @if (store.champion()) { <div class="champ">Champion: {{ store.champion() }}</div> }
     <div class="scroll"><div class="bracket">
@@ -24,7 +25,7 @@ import { Store } from '../../core/store';
                 <div class="p" [class.w]="m.w === s" [class.l]="m.w && m.w !== s">
                   <span>{{ store.name(s === 1 ? m.p1 : m.p2) || (m.bye ? 'Bye' : 'To be decided') }}</span>
                   @if (!m.w && m.p1 && m.p2) {
-                    <button class="btn alt" (click)="store.markWinner(r, i, s)">Mark winner</button>
+                    <button class="btn alt" (click)="markWinner(r, i, s)">Mark winner</button>
                   }
                 </div>
               }
@@ -41,5 +42,13 @@ import { Store } from '../../core/store';
 })
 export class Bracket {
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly sides: (1 | 2)[] = [1, 2];
+  protected async makeDraw() {
+    const action = this.store.rounds().length ? 'Redraw the bracket?' : 'Generate the bracket?';
+    if (await this.confirmation.confirm(action)) this.store.makeDraw();
+  }
+  protected async markWinner(round: number, match: number, side: 1 | 2) {
+    if (await this.confirmation.confirm('Mark this player as the winner?')) this.store.markWinner(round, match, side);
+  }
 }

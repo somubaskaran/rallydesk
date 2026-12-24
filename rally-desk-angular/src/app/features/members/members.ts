@@ -6,6 +6,7 @@ import { MembershipsService, MemberInput, MemberRecord } from '../../core/member
 import { PlayerInput, PlayersService } from '../../core/players.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
 const blankProfile = (): PlayerInput => ({ name: '', club: '', email: '', phone: '', category: "Men's singles", ageGroup: 'Open', skillLevel: 'Intermediate', playingHand: 'Right', membership: 'Active', coach: '', membershipExpiresAt: null });
 
@@ -66,6 +67,7 @@ export class Members implements OnInit {
   protected readonly memberships = inject(MembershipsService);
   protected readonly players = inject(PlayersService);
   protected readonly store = inject(Store);
+  private readonly confirmation = inject(ConfirmDialogService);
   protected readonly members = signal<MemberRecord[]>([]);
   protected readonly showForm = signal(false);
   protected readonly editingId = signal<string | null>(null);
@@ -112,8 +114,9 @@ export class Members implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  protected saveMember() {
+  protected async saveMember() {
     const id = this.editingId();
+    if (!(await this.confirmation.confirm(id ? 'Save changes to this member?' : 'Create this member?'))) return;
     const input: MemberInput = {
       ...(id || this.profileMode() === 'existing' ? { playerId: this.draft.playerId } : { profile: this.draft.profile }),
       ...(id ? { profile: this.draft.profile } : {}),
