@@ -121,10 +121,18 @@ export class DataGridDirective implements AfterViewInit, OnDestroy {
     const emptyRows = rows.filter((row) => [...row.cells].some((cell) => cell.colSpan > 1));
     const records = rows.filter((row) => !emptyRows.includes(row) && !row.hidden);
 
+    let reorder = false;
     if (this.sortColumn >= 0) {
       const column = this.sortColumn;
       const direction = this.sortDirection === 'asc' ? 1 : -1;
       records.sort((a, b) => this.compareRows(a, b, column) * direction);
+      reorder = true;
+    } else if (records.some((row) => row.hasAttribute('data-created-at'))) {
+      records.sort((a, b) => this.compareCreatedAt(a, b));
+      reorder = true;
+    }
+
+    if (reorder) {
       this.observer?.disconnect();
       records.forEach((row) => body.append(row));
       emptyRows.forEach((row) => body.append(row));
@@ -198,6 +206,32 @@ export class DataGridDirective implements AfterViewInit, OnDestroy {
     if (left && right && Number.isFinite(leftDate) && Number.isFinite(rightDate)) return leftDate - rightDate;
 
     return left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' });
+  }
+
+  private compareCreatedAt(a: HTMLTableRowElement, b: HTMLTableRowElement) {
+    const leftRaw = (a.dataset['createdAt'] ?? '').trim();
+    const rightRaw = (b.dataset['createdAt'] ?? '').trim();
+    const left = this.parseCreatedAt(leftRaw);
+    const right = this.parseCreatedAt(rightRaw);
+    const leftValid = Number.isFinite(left);
+    const rightValid = Number.isFinite(right);
+    if (!leftValid || !rightValid) {
+      if (leftValid !== rightValid) return leftValid ? -1 : 1;
+      const timestampOrder = rightRaw.localeCompare(leftRaw, undefined, { numeric: true });
+      if (timestampOrder) return timestampOrder;
+      return (b.dataset['recordId'] ?? '').localeCompare(a.dataset['recordId'] ?? '');
+    }
+    return right - left
+      || rightRaw.localeCompare(leftRaw, undefined, { numeric: true })
+      || (b.dataset['recordId'] ?? '').localeCompare(a.dataset['recordId'] ?? '');
+  }
+
+  private parseCreatedAt(value: string) {
+    const mysqlDateTime = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d+))?$/.exec(value);
+    if (!mysqlDateTime) return Date.parse(value);
+    const [, date, time, fraction = ''] = mysqlDateTime;
+    const milliseconds = fraction.slice(0, 3).padEnd(3, '0');
+    return Date.parse(`${date}T${time}.${milliseconds}Z`);
   }
 
   private pageButton(label: string, disabled: boolean, click: () => void) {

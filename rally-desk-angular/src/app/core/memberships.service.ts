@@ -5,12 +5,12 @@ import { PlayerInput, PlayerRecord } from './players.service';
 
 export interface MembershipBatchRecord {
   id: string; name: string; court: string; daysOfWeek: string; startTime: string; endTime: string;
-  capacity: number; monthlyFee: string; status: 'Active' | 'Inactive'; memberCount: number;
+  capacity: number; monthlyFee: string; status: 'Active' | 'Inactive'; memberCount: number; createdAt?: string;
 }
 export interface MemberRecord {
   id: string; playerId: string; batchId: string; joinedAt: string; expiresAt: string | null;
   monthlyFee: string; paymentStatus: 'Pending' | 'Paid' | 'Overdue' | 'Waived'; status: 'Active' | 'Inactive';
-  notes: string; player: PlayerRecord; batch: MembershipBatchRecord;
+  notes: string; player: PlayerRecord; batch: MembershipBatchRecord; createdAt?: string;
 }
 export interface MemberPaymentRecord {
   id: string; membershipId: string; billingMonth: string; dueDate: string; amount: string;

@@ -13,7 +13,10 @@ export class TournamentsService {
   ) {}
 
   findAll() {
-    return this.repo.find({ order: { startDate: 'ASC' } });
+    return this.repo.createQueryBuilder('tournament')
+      .orderBy('tournament.createdAt', 'DESC')
+      .addOrderBy('tournament.id', 'DESC')
+      .getMany();
   }
 
   async findOne(id: string) {

@@ -155,10 +155,13 @@ export class InventoryItem {
   @Column({ type: 'int', default: 0 }) quantity: number;
   @Column({ type: 'int', default: 5 }) reorderAt: number;
   @Column({ type: 'decimal', precision: 10, scale: 2, default: 0 }) unitPrice: string;
+  @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
   @BeforeInsert() setInsertDefaults() {
+    const now = new Date();
     this.id ??= randomUUID();
-    this.updatedAt ??= new Date();
+    this.createdAt ??= now;
+    this.updatedAt ??= now;
   }
   @BeforeUpdate() setUpdatedAt() { this.updatedAt = new Date(); }
 }

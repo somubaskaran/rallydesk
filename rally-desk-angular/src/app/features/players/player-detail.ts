@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PlayerRecord, PlayerTournamentHistoryRecord, PlayersService } from '../../core/players.service';
+import { Store } from '../../core/store';
 
 @Component({
   selector: 'app-player-detail',
@@ -11,7 +12,7 @@ import { PlayerRecord, PlayerTournamentHistoryRecord, PlayersService } from '../
     <header class="page-head">
       <div><p class="eyebrow">Player directory</p><h1>Player information</h1></div>
       @if (player(); as record) {
-        <a class="btn" [routerLink]="['/players', record.id, 'edit']">Edit player</a>
+        @if (store.role() !== 'Player') { <a class="btn" [routerLink]="['/players', record.id, 'edit']">Edit player</a> }
       }
     </header>
     @if (loading()) {
@@ -85,6 +86,7 @@ import { PlayerRecord, PlayerTournamentHistoryRecord, PlayersService } from '../
   `,
 })
 export class PlayerDetail implements OnInit {
+  protected readonly store = inject(Store);
   private readonly route = inject(ActivatedRoute);
   private readonly players = inject(PlayersService);
   protected readonly player = signal<PlayerRecord | null>(null);

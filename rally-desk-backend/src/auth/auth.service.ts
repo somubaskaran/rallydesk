@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { createHmac, randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import { DataSource, EntityManager, QueryFailedError, Repository } from 'typeorm';
 import { AppRoleName, BootstrapAdminDto, CreateUserDto, LoginDto, UpdateUserDto } from './auth.dto';
 import { AppRole, AppUser, UserRole } from './auth.entities';
 
@@ -66,11 +66,15 @@ export class AuthService {
   }
 
   async listUsers() {
-    const users = await this.users.find({ order: { displayName: 'ASC' } });
-    return Promise.all(users.map(async (user) => ({ id: user.id, email: user.email, displayName: user.displayName, active: user.active, roles: await this.getRoleNames(user.id) })));
+    const users = await this.users.createQueryBuilder('user')
+      .orderBy('user.createdAt', 'DESC')
+      .addOrderBy('user.id', 'DESC')
+      .getMany();
+    return Promise.all(users.map(async (user) => ({ id: user.id, email: user.email, displayName: user.displayName, active: user.active, createdAt: user.createdAt, roles: await this.getRoleNames(user.id) })));
   }
 
   async createUser(dto: CreateUserDto) {
+    if (dto.roles.includes('Player')) throw new BadRequestException('Player accounts must be created from the Players module.');
     const uniqueRoles = [...new Set(dto.roles)];
     const roleRows = await this.roles.findBy(uniqueRoles.map((name) => ({ name })));
     if (roleRows.length !== uniqueRoles.length) throw new NotFoundException('One or more selected roles are missing from the database.');
@@ -99,6 +103,10 @@ export class AuthService {
         if (!user) throw new NotFoundException('User account not found.');
         if (actorId === id && !dto.active) throw new BadRequestException('You cannot deactivate your own account.');
 
+        const currentlyPlayer = (await this.getRoleNames(id)).includes('Player');
+        if (uniqueRoles.includes('Player') && !currentlyPlayer) {
+          throw new BadRequestException('Player accounts must be created from the Players module.');
+        }
         const currentlyAdmin = (await this.getRoleNames(id)).includes('Admin');
         if (currentlyAdmin && (!dto.active || !uniqueRoles.includes('Admin'))) {
           const activeAdmins = await manager.createQueryBuilder(AppUser, 'u')
@@ -119,6 +127,26 @@ export class AuthService {
     } catch (error) {
       if (error instanceof QueryFailedError && (error as QueryFailedError & { driverError?: { code?: string } }).driverError?.code === 'ER_DUP_ENTRY') {
         throw new ConflictException('A user with this email already exists.');
+      }
+      throw error;
+    }
+  }
+
+  async createPlayerAccount(manager: EntityManager, email: string, displayName: string, password: string) {
+    const role = await manager.getRepository(AppRole).findOneBy({ name: 'Player' });
+    if (!role) throw new NotFoundException('Player role is missing from the database.');
+    try {
+      const userRepo = manager.getRepository(AppUser);
+      const user = await userRepo.save(userRepo.create({
+        email: email.trim().toLowerCase(),
+        displayName: displayName.trim(),
+        passwordHash: await this.hashPassword(password),
+        active: true,
+      }));
+      await manager.getRepository(UserRole).save(manager.getRepository(UserRole).create({ userId: user.id, roleId: role.id }));
+    } catch (error) {
+      if (error instanceof QueryFailedError && (error as QueryFailedError & { driverError?: { code?: string } }).driverError?.code === 'ER_DUP_ENTRY') {
+        throw new ConflictException('A sign-in account with this email already exists.');
       }
       throw error;
     }

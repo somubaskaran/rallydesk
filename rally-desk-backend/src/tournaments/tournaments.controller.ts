@@ -13,7 +13,7 @@ export class TournamentsController {
   @Get(':id') findOne(@Param('id', ParseUUIDPipe) id: string) { return this.service.findOne(id); }
   @Post() create(@Body() dto: TournamentDto) { return this.service.create(dto); }
   @Put(':id') update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TournamentDto) { return this.service.update(id, dto); }
-  @Get(':id/events/:eventId/registrations') registrations(@Param('id', ParseUUIDPipe) id: string, @Param('eventId', ParseUUIDPipe) eventId: string) { return this.draws.listRegistrations(id, eventId); }
+  @Get(':id/events/:eventId/registrations') registrations(@Param('id', ParseUUIDPipe) id: string, @Param('eventId', ParseUUIDPipe) eventId: string) { return this.draws.listRegistrations(id, eventId, true); }
   @Post(':id/events/:eventId/registrations') register(@Param('id', ParseUUIDPipe) id: string, @Param('eventId', ParseUUIDPipe) eventId: string, @Body() dto: RegistrationDto) { return this.draws.registerPlayer(id, eventId, dto); }
   @Patch(':id/events/:eventId/registrations/:registrationId/payment') updateRegistrationPayment(@Param('id', ParseUUIDPipe) id: string, @Param('eventId', ParseUUIDPipe) eventId: string, @Param('registrationId', ParseUUIDPipe) registrationId: string, @Body() dto: RegistrationPaymentDto) { return this.draws.updateRegistrationPayment(id, eventId, registrationId, dto.paymentStatus); }
   @Delete(':id/events/:eventId/registrations/:playerId') withdraw(@Param('id', ParseUUIDPipe) id: string, @Param('eventId', ParseUUIDPipe) eventId: string, @Param('playerId', ParseUUIDPipe) playerId: string) { return this.draws.withdrawPlayer(id, eventId, playerId); }

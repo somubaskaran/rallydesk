@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { PlayerRecord, PlayersService } from '../../core/players.service';
 import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 import { DataGridDirective } from '../../shared/data-grid.directive';
+import { Store } from '../../core/store';
 
 @Component({
   selector: 'app-players',
@@ -15,7 +16,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
         <label class="field">Player name<input name="nameFilter" type="search" [ngModel]="nameFilter()" (ngModelChange)="nameFilter.set($event)" placeholder="Filter by name"></label>
         <label class="field">Player email<input name="emailFilter" type="search" [ngModel]="emailFilter()" (ngModelChange)="emailFilter.set($event)" placeholder="Filter by email"></label>
         <label class="field">Player phone<input name="phoneFilter" type="search" [ngModel]="phoneFilter()" (ngModelChange)="phoneFilter.set($event)" placeholder="Filter by phone"></label>
-        <a class="btn add-player" routerLink="/players/new">Add new player</a>
+        @if (store.role() !== 'Player') { <a class="btn add-player" routerLink="/players/new">Add new player</a> }
       </div>
     </header>
     @if (error()) { <p class="err">{{ error() }}</p> }
@@ -24,11 +25,13 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
       <thead><tr><th>Name</th><th>Club</th><th>Email</th><th>Phone</th><th>Actions</th></tr></thead>
       <tbody>
         @for (player of filteredPlayers(); track player.id) {
-          <tr><td>{{ player.name }}</td><td>{{ player.club || '-' }}</td><td>{{ player.email || '-' }}</td><td>{{ player.phone || '-' }}</td>
+          <tr [attr.data-created-at]="player.createdAt" [attr.data-record-id]="player.id"><td>{{ player.name }}</td><td>{{ player.club || '-' }}</td><td>{{ player.email || '-' }}</td><td>{{ player.phone || '-' }}</td>
             <td class="actions">
               <button type="button" class="icon-action" (click)="view(player)" aria-label="View player {{ player.name }}" title="View player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-              <button type="button" class="icon-action" [disabled]="busy()" (click)="edit(player)" aria-label="Edit player {{ player.name }}" title="Edit player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg></button>
-              <button type="button" class="icon-action delete-action" [disabled]="busy()" (click)="delete(player)" aria-label="Delete player {{ player.name }}" title="Delete player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>
+              @if (store.role() !== 'Player') {
+                <button type="button" class="icon-action" [disabled]="busy()" (click)="edit(player)" aria-label="Edit player {{ player.name }}" title="Edit player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="m16.5 3.5 4 4L8 20l-5 1 1-5Z"/></svg></button>
+                <button type="button" class="icon-action delete-action" [disabled]="busy()" (click)="delete(player)" aria-label="Delete player {{ player.name }}" title="Delete player"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg></button>
+              }
             </td>
           </tr>
         } @empty {
@@ -58,6 +61,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
   `,
 })
 export class Players implements OnInit {
+  protected readonly store = inject(Store);
   protected readonly players = inject(PlayersService);
   private readonly router = inject(Router);
   private readonly confirmation = inject(ConfirmDialogService);

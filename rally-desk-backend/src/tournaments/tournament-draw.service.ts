@@ -28,10 +28,16 @@ export class TournamentDrawService {
     return event;
   }
 
-  async listRegistrations(tournamentId: string, eventId: string) {
+  async listRegistrations(tournamentId: string, eventId: string, newestFirst = false) {
     await this.eventFor(tournamentId, eventId);
-    const registrations = await this.registrations.find({ where: { tournamentId, eventId, status: 'Registered' } });
-    registrations.sort((a, b) => (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER) || a.registeredAt.getTime() - b.registeredAt.getTime());
+    const registrations = await this.registrations.createQueryBuilder('registration')
+      .where('registration.tournamentId = :tournamentId', { tournamentId })
+      .andWhere('registration.eventId = :eventId', { eventId })
+      .andWhere('registration.status = :status', { status: 'Registered' })
+      .orderBy(newestFirst ? 'registration.registeredAt' : 'registration.seed', newestFirst ? 'DESC' : 'ASC')
+      .addOrderBy(newestFirst ? 'registration.id' : 'registration.registeredAt', newestFirst ? 'DESC' : 'ASC')
+      .getMany();
+    if (!newestFirst) registrations.sort((a, b) => (a.seed ?? Number.MAX_SAFE_INTEGER) - (b.seed ?? Number.MAX_SAFE_INTEGER) || a.registeredAt.getTime() - b.registeredAt.getTime());
     const playerIds = [...new Set(registrations.flatMap((registration) => [registration.playerId, registration.partnerPlayerId].filter((id): id is string => !!id)))];
     const players = playerIds.length ? await this.players.findBy(playerIds.map((id) => ({ id }))) : [];
     return registrations.map((registration) => ({ ...registration, player: players.find((p) => p.id === registration.playerId) ?? null, partner: players.find((p) => p.id === registration.partnerPlayerId) ?? null }));

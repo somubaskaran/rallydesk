@@ -20,7 +20,12 @@ export class OperationsService {
     @InjectRepository(FinanceEntry) private readonly finance: Repository<FinanceEntry>,
   ) {}
 
-  listBookings() { return this.bookings.find({ order: { bookingDate: 'ASC', startTime: 'ASC' } }); }
+  listBookings() {
+    return this.bookings.createQueryBuilder('booking')
+      .orderBy('booking.createdAt', 'DESC')
+      .addOrderBy('booking.id', 'DESC')
+      .getMany();
+  }
   async createBooking(dto: BookingDto) {
     if (dto.endTime <= dto.startTime) throw new BadRequestException('endTime must be after startTime.');
     const status = dto.status ?? 'Booked';
@@ -46,8 +51,14 @@ export class OperationsService {
   }
 
   async listBatches() {
-    const batches = await this.batches.find({ order: { name: 'ASC' } });
-    const enrollments = await this.coachingEnrollments.find({ order: { enrolledAt: 'ASC' } });
+    const batches = await this.batches.createQueryBuilder('batch')
+      .orderBy('batch.createdAt', 'DESC')
+      .addOrderBy('batch.id', 'DESC')
+      .getMany();
+    const enrollments = await this.coachingEnrollments.createQueryBuilder('enrollment')
+      .orderBy('enrollment.createdAt', 'DESC')
+      .addOrderBy('enrollment.id', 'DESC')
+      .getMany();
     const playerIds = [...new Set(enrollments.map((enrollment) => enrollment.playerId))];
     const players = playerIds.length ? await this.players.findBy(playerIds.map((id) => ({ id }))) : [];
     return batches.map((batch) => {
@@ -145,7 +156,10 @@ export class OperationsService {
   }
 
   async listMembershipBatches() {
-    const batches = await this.membershipBatches.find({ order: { startTime: 'ASC', name: 'ASC' } });
+    const batches = await this.membershipBatches.createQueryBuilder('batch')
+      .orderBy('batch.createdAt', 'DESC')
+      .addOrderBy('batch.id', 'DESC')
+      .getMany();
     const counts = await this.memberships.createQueryBuilder('membership')
       .select('membership.batchId', 'batchId').addSelect('COUNT(*)', 'count')
       .where('membership.status = :status', { status: 'Active' }).groupBy('membership.batchId')
@@ -171,7 +185,10 @@ export class OperationsService {
   }
 
   async listMembers() {
-    const records = await this.memberships.find({ order: { joinedAt: 'DESC' } });
+    const records = await this.memberships.createQueryBuilder('membership')
+      .orderBy('membership.createdAt', 'DESC')
+      .addOrderBy('membership.id', 'DESC')
+      .getMany();
     const playerIds = [...new Set(records.map((record) => record.playerId))];
     const batchIds = [...new Set(records.map((record) => record.batchId))];
     const [players, batches] = await Promise.all([
@@ -333,7 +350,11 @@ export class OperationsService {
       }
     }
     if (toSave.length) await this.membershipPayments.save(toSave);
-    const payments = await this.membershipPayments.find({ where: { membershipId: membership.id }, order: { billingMonth: 'DESC' } });
+    const payments = await this.membershipPayments.createQueryBuilder('payment')
+      .where('payment.membershipId = :membershipId', { membershipId: membership.id })
+      .orderBy('payment.recordedAt', 'DESC')
+      .addOrderBy('payment.id', 'DESC')
+      .getMany();
     const currentPayment = payments.find((payment) => payment.billingMonth === currentMonth);
     if (currentPayment && membership.paymentStatus !== currentPayment.paymentStatus) {
       membership.paymentStatus = currentPayment.paymentStatus;
@@ -354,7 +375,12 @@ export class OperationsService {
     return `${month}-${String(Math.min(desiredDay, lastDay)).padStart(2, '0')}`;
   }
 
-  listInventory() { return this.inventory.find({ order: { name: 'ASC' } }); }
+  listInventory() {
+    return this.inventory.createQueryBuilder('item')
+      .orderBy('item.createdAt', 'DESC')
+      .addOrderBy('item.id', 'DESC')
+      .getMany();
+  }
   createInventoryItem(dto: InventoryItemDto) { return this.inventory.save(this.inventory.create({ ...dto, unitPrice: (dto.unitPrice ?? 0).toFixed(2) })); }
   async adjustStock(id: string, delta: number) {
     const item = await this.inventory.findOneBy({ id });
@@ -365,7 +391,12 @@ export class OperationsService {
     return this.inventory.save(item);
   }
 
-  listFinance() { return this.finance.find({ order: { entryDate: 'DESC', createdAt: 'DESC' } }); }
+  listFinance() {
+    return this.finance.createQueryBuilder('entry')
+      .orderBy('entry.createdAt', 'DESC')
+      .addOrderBy('entry.id', 'DESC')
+      .getMany();
+  }
   createFinanceEntry(dto: FinanceEntryDto) {
     return this.finance.save(this.finance.create({ ...dto, amount: dto.amount.toFixed(2), entryDate: dto.entryDate ?? new Date().toISOString().slice(0, 10), status: dto.status ?? 'Recorded' }));
   }

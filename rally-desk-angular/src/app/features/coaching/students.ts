@@ -63,7 +63,7 @@ const blankEnrollment = (): CoachingEnrollmentInput => ({ batchId: '', playerId:
     </div><p class="note count">Showing {{ filteredStudents().length }} of {{ allStudents().length }} enrollments</p></section>
 
     <div class="card scroll"><table appDataGrid><thead><tr><th>Student</th><th>Contact</th><th>Age group</th><th>Skill</th><th>Batch / coach</th><th>Schedule</th><th>Start date</th><th>Monthly fee</th><th>Payment</th><th>Status</th><th>Coaching goals / notes</th></tr></thead><tbody>
-      @for (row of filteredStudents(); track row.id) { <tr class="student-row" role="link" tabindex="0" (click)="openStudent(row.id)" (keydown.enter)="openStudent(row.id)"><td><strong>{{ row.student?.name || 'Profile unavailable' }}</strong><small>{{ row.student?.club || 'No club listed' }}</small></td><td>{{ row.student?.phone || '-' }}<small>{{ row.student?.email || '' }}</small></td><td>{{ row.student?.ageGroup || '-' }}</td><td>{{ row.student?.skillLevel || '-' }}</td><td>{{ row.batchName }}<small>{{ row.coach }}</small></td><td>{{ row.schedule }}</td><td>{{ row.enrolledAt | date:'mediumDate' }}</td><td>₹{{ row.monthlyFee }}</td><td><span class="payment" [class.paid]="row.paymentStatus === 'Paid'">{{ row.paymentStatus }}</span></td><td><span class="student-status" [class.inactive]="row.status !== 'Active'">{{ row.status === 'Active' ? 'Active' : 'Inactive' }}</span></td><td>{{ row.notes || '-' }}</td></tr> }
+      @for (row of filteredStudents(); track row.id) { <tr [attr.data-created-at]="row.createdAt" [attr.data-record-id]="row.id" class="student-row" role="link" tabindex="0" (click)="openStudent(row.id)" (keydown.enter)="openStudent(row.id)"><td><strong>{{ row.student?.name || 'Profile unavailable' }}</strong><small>{{ row.student?.club || 'No club listed' }}</small></td><td>{{ row.student?.phone || '-' }}<small>{{ row.student?.email || '' }}</small></td><td>{{ row.student?.ageGroup || '-' }}</td><td>{{ row.student?.skillLevel || '-' }}</td><td>{{ row.batchName }}<small>{{ row.coach }}</small></td><td>{{ row.schedule }}</td><td>{{ row.enrolledAt | date:'mediumDate' }}</td><td>₹{{ row.monthlyFee }}</td><td><span class="payment" [class.paid]="row.paymentStatus === 'Paid'">{{ row.paymentStatus }}</span></td><td><span class="student-status" [class.inactive]="row.status !== 'Active'">{{ row.status === 'Active' ? 'Active' : 'Inactive' }}</span></td><td>{{ row.notes || '-' }}</td></tr> }
       @empty { <tr><td colspan="11">No coaching students match these filters.</td></tr> }
     </tbody></table></div>
   `,
@@ -87,7 +87,9 @@ export class CoachingStudents implements OnInit {
   protected readonly paymentFilter = signal('');
   protected readonly statusFilter = signal('');
   protected readonly activeBatches = computed(() => this.coaching.batches().filter((batch) => batch.status === 'Active' && batch.enrolled < batch.capacity));
-  protected readonly allStudents = computed(() => this.coaching.batches().flatMap((batch) => batch.students.map((student) => ({ ...student, batchName: batch.name, coach: batch.coach, schedule: batch.schedule, student: student.student }))));
+  protected readonly allStudents = computed(() => this.coaching.batches()
+    .flatMap((batch) => batch.students.map((student) => ({ ...student, batchName: batch.name, coach: batch.coach, schedule: batch.schedule, student: student.student })))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)));
   protected readonly ageGroups = computed(() => [...new Set(this.allStudents().map((row) => row.student?.ageGroup).filter((x): x is string => !!x))].sort());
   protected readonly skillLevels = computed(() => [...new Set(this.allStudents().map((row) => row.student?.skillLevel).filter((x): x is string => !!x))].sort());
   protected existing: CoachingEnrollmentInput = blankEnrollment();

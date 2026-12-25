@@ -9,6 +9,12 @@ export const authGuard: CanActivateFn = (route, state) => {
   return auth.restore().pipe(map((user) => {
     if (!user) return router.createUrlTree(['/login']);
     if (user.activeRole === 'Coach' && route.data['coachAllowed'] !== true) return router.createUrlTree(['/ops/coaching/students']);
+    if (user.activeRole === 'Player') {
+      const path = state.url.split(/[?#]/, 1)[0].replace(/\/$/, '');
+      const allowedReadOnlyRoute = ['/tournaments', '/players'].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+      const writeRoute = path === '/tournaments/new' || path === '/players/new' || /^\/players\/[^/]+\/edit$/.test(path);
+      if (!allowedReadOnlyRoute || writeRoute) return router.createUrlTree(['/tournaments']);
+    }
     if (user.activeRole === 'Organizer') {
       const path = state.url.split(/[?#]/, 1)[0].replace(/\/$/, '');
       const allowed = ['/tournaments', '/players'].some((prefix) => path === prefix || path.startsWith(`${prefix}/`));

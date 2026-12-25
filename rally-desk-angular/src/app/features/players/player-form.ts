@@ -31,7 +31,10 @@ const emptyPlayer = (): PlayerInput => ({
         <form class="form-grid" (ngSubmit)="save()">
           <label class="field">Name<input name="name" [(ngModel)]="draft.name" required maxlength="120" placeholder="Player name"></label>
           <label class="field">Club<input name="club" [(ngModel)]="draft.club" maxlength="120" placeholder="Club"></label>
-          <label class="field">Email<input name="email" [(ngModel)]="draft.email" type="email" maxlength="254" placeholder="player@example.com"></label>
+          <label class="field">Email<input name="email" [(ngModel)]="draft.email" type="email" [required]="!playerId()" maxlength="254" placeholder="player@example.com">@if (!playerId()) { <small>Used as the player’s sign-in email.</small> }</label>
+          @if (!playerId()) {
+            <label class="field">Initial password<input name="initialPassword" [(ngModel)]="initialPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password"><small>At least 8 characters. Share it securely with the player.</small></label>
+          }
           <label class="field">Phone<input name="phone" [(ngModel)]="draft.phone" type="tel" maxlength="30" placeholder="Contact number"></label>
           <label class="field">Category<select name="category" [(ngModel)]="draft.category"><option>Men's singles</option><option>Women's singles</option><option>Men's doubles</option><option>Women's doubles</option><option>Mixed doubles</option></select></label>
           <label class="field">Age group<select name="ageGroup" [(ngModel)]="draft.ageGroup"><option>Open</option><option>U-13</option><option>U-15</option><option>U-17</option><option>35+</option><option>45+</option></select></label>
@@ -68,6 +71,7 @@ export class PlayerForm implements OnInit {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected draft: PlayerInput = emptyPlayer();
+  protected initialPassword = '';
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
@@ -82,12 +86,14 @@ export class PlayerForm implements OnInit {
 
   protected async save() {
     const id = this.playerId();
-    if (!(await this.confirmation.confirm(id ? 'Save changes to this player?' : 'Add this player?'))) return;
+    if (!(await this.confirmation.confirm(id ? 'Save changes to this player?' : 'Add this player and create their sign-in account?'))) return;
     this.busy.set(true);
     this.error.set('');
-    const request = id ? this.players.update(id, this.draft) : this.players.create(this.draft);
+    const request = id
+      ? this.players.update(id, this.draft)
+      : this.players.create({ ...this.draft, initialPassword: this.initialPassword });
     request.subscribe({
-      next: () => { this.busy.set(false); this.router.navigate(['/players']); },
+      next: () => { this.busy.set(false); this.initialPassword = ''; this.router.navigate(['/players']); },
       error: (error) => { this.busy.set(false); this.error.set(this.errorMessage(error)); },
     });
   }

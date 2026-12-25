@@ -55,7 +55,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
               </thead>
               <tbody>
                 @for (player of players(); track player.id) {
-                  <tr>
+                  <tr [attr.data-created-at]="player.createdAt" [attr.data-record-id]="player.id">
                     <td>{{ player.name }}</td><td>{{ player.club }}</td><td>{{ player.email }}</td>
                     <td>{{ player.phone }}</td><td>{{ player.category }}</td><td>{{ player.ageGroup }}</td>
                     <td>{{ player.skillLevel }}</td><td>{{ player.playingHand }}</td>
@@ -96,7 +96,7 @@ export class MySqlPlayersPage {
     this.error.set('');
     this.mysqlPlayers.getPlayers(token).subscribe({
       next: (response) => {
-        this.players.set(response.players ?? []);
+        this.players.set([...(response.players ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)));
         this.loaded.set(true);
         this.loading.set(false);
       },

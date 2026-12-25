@@ -298,6 +298,7 @@ CREATE TABLE IF NOT EXISTS inventory_items (
   quantity int NOT NULL DEFAULT 0,
   reorderAt int NOT NULL DEFAULT 5,
   unitPrice decimal(10,2) NOT NULL DEFAULT 0,
+  createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),
   UNIQUE KEY uq_inventory_items_name (name)

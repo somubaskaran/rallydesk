@@ -20,7 +20,7 @@ import { DataGridDirective } from '../../shared/data-grid.directive';
       <div class="scroll"><table appDataGrid>
         <thead><tr><th>Name</th><th>Venue</th><th>Dates</th><th>Registration closes</th><th>Events</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>@for (t of svc.list(); track t.id) {
-          <tr>
+          <tr [attr.data-created-at]="t.createdAt" [attr.data-record-id]="t.id">
             <td>{{ t.name }}</td><td>{{ t.venue }}</td>
             <td>{{ t.startDate | date: 'd MMM y' }} – {{ t.endDate | date: 'd MMM y' }}</td>
             <td>{{ t.registrationDeadline | date: 'd MMM y' }}</td>

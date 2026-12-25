@@ -6,7 +6,7 @@ import { Role } from './store';
 
 export interface AuthUser { id: string; email: string; displayName: string; roles: Role[]; activeRole: Role; }
 export interface AuthSession { accessToken: string; user: AuthUser; }
-export interface ManagedUser { id: string; email: string; displayName: string; active: boolean; roles: Role[]; }
+export interface ManagedUser { id: string; email: string; displayName: string; active: boolean; roles: Role[]; createdAt?: string; }
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {

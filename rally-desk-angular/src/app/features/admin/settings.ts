@@ -5,13 +5,13 @@ import { Role, Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
 import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
 
-const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coach', 'Umpire', 'Referee', 'Player'];
+const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coach', 'Umpire', 'Referee'];
 
 @Component({
   selector: 'app-settings',
   imports: [FormsModule, DataGridDirective],
   template: `
-    <header class="page-head"><div><p class="eyebrow">Administration</p><h1>Users and access</h1><p class="muted">Create a separate sign-in for each staff member, official, or player.</p></div></header>
+    <header class="page-head"><div><p class="eyebrow">Administration</p><h1>Users and access</h1><p class="muted">Create sign-ins for staff and officials. Player sign-ins are created with player profiles.</p></div></header>
     <section class="card"><h2>Optional court services</h2><p class="muted">{{ store.canAdmin() ? 'Admins and organizers can enable services for this venue.' : 'Only Admin or Organizer roles can change modules.' }}</p>
       @for (module of store.modules(); track module.key) { <label class="module-row"><span><strong>{{ module.name }}</strong><small>{{ module.desc }}</small></span><input type="checkbox" [checked]="module.on" [disabled]="!store.canAdmin()" (change)="store.toggleModule(module.key, $any($event.target).checked)"></label> }
     </section>
@@ -40,7 +40,7 @@ const ALL_ROLES: Role[] = ['Admin', 'Organizer', 'Manager', 'Receptionist', 'Coa
       <section class="card"><div class="section-head"><div><h2>Accounts</h2><p class="muted">Roles shown here are the roles each account can select after signing in.</p></div><button class="secondary" type="button" (click)="loadUsers()">Refresh</button></div>
         @if (loading()) { <p class="muted">Loading accounts…</p> }
         <div class="table-wrap"><table appDataGrid><thead><tr><th>Name</th><th>Email</th><th>Assigned roles</th><th>Status</th><th></th></tr></thead><tbody>
-          @for (user of users(); track user.id) { <tr><td>{{ user.displayName }}</td><td>{{ user.email }}</td><td>{{ user.roles.join(', ') || 'No role' }}</td><td>{{ user.active ? 'Active' : 'Inactive' }}</td><td><button class="secondary" type="button" (click)="editUser(user)">Edit</button></td></tr> }
+          @for (user of users(); track user.id) { <tr [attr.data-created-at]="user.createdAt" [attr.data-record-id]="user.id"><td>{{ user.displayName }}</td><td>{{ user.email }}</td><td>{{ user.roles.join(', ') || 'No role' }}</td><td>{{ user.active ? 'Active' : 'Inactive' }}</td><td><button class="secondary" type="button" (click)="editUser(user)">Edit</button></td></tr> }
           @empty { @if (!loading()) { <tr><td colspan="5">No accounts found.</td></tr> } }
         </tbody></table></div>
       </section>
@@ -56,7 +56,7 @@ export class Settings implements OnInit {
   private readonly auth = inject(AuthService);
   protected readonly allRoles = ALL_ROLES;
   protected readonly users = signal<ManagedUser[]>([]);
-  protected readonly selectedRoles = signal<Role[]>(['Player']);
+  protected readonly selectedRoles = signal<Role[]>([]);
   protected readonly busy = signal(false);
   protected readonly loading = signal(false);
   protected readonly error = signal('');

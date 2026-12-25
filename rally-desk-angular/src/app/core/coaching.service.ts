@@ -12,6 +12,7 @@ export interface CoachingStudent {
   paymentStatus: 'Pending' | 'Paid' | 'Waived';
   notes: string;
   status: 'Active' | 'Inactive' | 'Withdrawn';
+  createdAt: string;
   student: PlayerRecord | null;
 }
 export interface CoachingPaymentHistoryEntry {
@@ -35,6 +36,7 @@ export interface CoachingBatchRecord {
   enrolled: number;
   capacity: number;
   status: 'Active' | 'Inactive';
+  createdAt?: string;
   students: CoachingStudent[];
 }
 export interface CoachingEnrollmentInput {

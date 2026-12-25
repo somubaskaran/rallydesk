@@ -27,7 +27,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
           <div class="form-actions"><button class="btn" [disabled]="busy()">{{busy() ? 'Saving…' : 'Save month payment'}}</button><button type="button" class="secondary" (click)="resetDraft()">New month</button></div>
         </form>
         <div class="table-wrap"><table appDataGrid><thead><tr><th>Billing month</th><th>Due date</th><th>Amount</th><th>Status</th><th>Paid on</th><th>Note</th><th>Updated by</th><th></th></tr></thead><tbody>
-          @for(p of m.payments; track p.id){<tr><td>{{p.billingMonth}}</td><td>{{p.dueDate | date:'mediumDate'}}</td><td>₹{{p.amount | number:'1.2-2'}}</td><td><span class="badge" [class.paid]="p.paymentStatus === 'Paid'">{{p.paymentStatus}}</span></td><td>{{p.paidAt ? (p.paidAt | date:'mediumDate') : '—'}}</td><td>{{p.note || '—'}}</td><td>{{p.recordedBy}}</td><td><button type="button" class="secondary" (click)="editPayment(p)">Update</button></td></tr>}
+          @for(p of m.payments; track p.id){<tr [attr.data-created-at]="p.recordedAt" [attr.data-record-id]="p.id"><td>{{p.billingMonth}}</td><td>{{p.dueDate | date:'mediumDate'}}</td><td>₹{{p.amount | number:'1.2-2'}}</td><td><span class="badge" [class.paid]="p.paymentStatus === 'Paid'">{{p.paymentStatus}}</span></td><td>{{p.paidAt ? (p.paidAt | date:'mediumDate') : '—'}}</td><td>{{p.note || '—'}}</td><td>{{p.recordedBy}}</td><td><button type="button" class="secondary" (click)="editPayment(p)">Update</button></td></tr>}
           @empty {<tr><td colspan="8">No monthly payment records yet.</td></tr>}
         </tbody></table></div>
       </section>

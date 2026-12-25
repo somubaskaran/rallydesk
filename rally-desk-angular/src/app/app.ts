@@ -12,7 +12,10 @@ import { ConfirmDialog } from './shared/confirm-dialog';
       <div class="shell">
         <nav id="main-menu" aria-label="Main" [class.mobile-open]="mobileMenuOpen" (click)="closeMobileMenu()">
           <div class="brand">Rally<b>Desk</b></div>
-          @if (current.activeRole === 'Coach') {
+          @if (current.activeRole === 'Player') {
+            <a routerLink="/tournaments" routerLinkActive="on">Tournaments</a>
+            <a routerLink="/players" routerLinkActive="on">Players</a>
+          } @else if (current.activeRole === 'Coach') {
             <div class="menu-parent">Coaching</div>
             <a class="sub-link" routerLink="/ops/coaching/students" routerLinkActive="on">Students</a>
             <a class="sub-link" routerLink="/ops/coaching/batches" routerLinkActive="on">Batches</a>
@@ -106,6 +109,7 @@ export class App implements OnInit {
       this.store.role.set(session.user.activeRole);
       if (session.user.activeRole === 'Coach') this.router.navigate(['/ops/coaching/students']);
       else if (session.user.activeRole === 'Organizer') this.router.navigate(['/tournaments']);
+      else if (session.user.activeRole === 'Player') this.router.navigate(['/tournaments']);
     } });
   }
 

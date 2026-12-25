@@ -19,6 +19,14 @@ export class AuthGuard implements CanActivate {
     if (/^\/(memberships|membership-batches)(\/|$)/.test(request.path) && !['Admin', 'Organizer', 'Manager', 'Receptionist'].includes(request.user.activeRole)) {
       throw new ForbiddenException('Your role cannot access court membership records.');
     }
+    if (request.user.activeRole === 'Player') {
+      const path = request.path as string;
+      const allowedSessionOperation = (path === '/auth/me' && request.method === 'GET') || (path === '/auth/role' && request.method === 'POST');
+      const allowedReadOnlyRecord = request.method === 'GET' && /^\/(players|tournaments)(\/|$)/.test(path);
+      if (!allowedSessionOperation && !allowedReadOnlyRecord) {
+        throw new ForbiddenException('Player accounts can only view tournament and player records.');
+      }
+    }
     if (request.user.activeRole === 'Coach') {
       const path = request.path as string;
       const allowedCoachingRoute = path.startsWith('/coaching/');

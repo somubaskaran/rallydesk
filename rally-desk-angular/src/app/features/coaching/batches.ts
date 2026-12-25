@@ -22,7 +22,7 @@ import { ConfirmDialogService } from '../../shared/confirm-dialog.service';
     }
     <section class="card"><div class="section-head"><div><h2>All batches</h2><p class="note">{{ coaching.batches().length }} coaching batch(es)</p></div><button class="secondary" type="button" (click)="coaching.load()">Refresh</button></div>
       <div class="scroll"><table appDataGrid><thead><tr><th>Batch</th><th>Coach</th><th>Schedule</th><th>Students</th><th>Available places</th><th>Status</th></tr></thead><tbody>
-        @for (batch of coaching.batches(); track batch.id) { <tr><td>{{ batch.name }}</td><td>{{ batch.coach }}</td><td>{{ batch.schedule }}</td><td>{{ batch.enrolled }}</td><td>{{ batch.capacity - batch.enrolled }}</td><td>{{ batch.status }}</td></tr> }
+        @for (batch of coaching.batches(); track batch.id) { <tr [attr.data-created-at]="batch.createdAt" [attr.data-record-id]="batch.id"><td>{{ batch.name }}</td><td>{{ batch.coach }}</td><td>{{ batch.schedule }}</td><td>{{ batch.enrolled }}</td><td>{{ batch.capacity - batch.enrolled }}</td><td>{{ batch.status }}</td></tr> }
         @empty { <tr><td colspan="6">No coaching batches created yet.</td></tr> }
       </tbody></table></div>
     </section>

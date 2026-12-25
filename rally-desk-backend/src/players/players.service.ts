@@ -1,8 +1,9 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { QueryFailedError, Repository } from 'typeorm';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
+import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { TournamentEvent, Tournament } from '../tournaments/tournament.entity';
 import { TournamentRegistration } from '../tournaments/draw.entity';
+import { AuthService } from '../auth/auth.service';
 import { PlayerDto } from './player.dto';
 import { Player } from './player.entity';
 
@@ -28,8 +29,15 @@ export class PlayersService {
   constructor(
     @InjectRepository(Player) private readonly repo: Repository<Player>,
     @InjectRepository(TournamentRegistration) private readonly registrations: Repository<TournamentRegistration>,
+    @InjectDataSource() private readonly dataSource: DataSource,
+    private readonly auth: AuthService,
   ) {}
-  findAll() { return this.repo.find({ order: { name: 'ASC' } }); }
+  findAll() {
+    return this.repo.createQueryBuilder('player')
+      .orderBy('player.createdAt', 'DESC')
+      .addOrderBy('player.id', 'DESC')
+      .getMany();
+  }
   async findOne(id: string) {
     const player = await this.repo.findOneBy({ id });
     if (!player) throw new NotFoundException('Player not found.');
@@ -57,14 +65,31 @@ export class PlayersService {
       .addSelect('registration.registeredAt', 'registeredAt')
       .addSelect('CASE WHEN registration.playerId = :playerId THEN registeredPartner.name ELSE registeredPlayer.name END', 'partnerName')
       .where('(registration.playerId = :playerId OR registration.partnerPlayerId = :playerId)', { playerId: id })
-      .orderBy('tournament.startDate', 'DESC')
-      .addOrderBy('event.name', 'ASC')
+      .orderBy('registration.registeredAt', 'DESC')
+      .addOrderBy('registration.id', 'DESC')
       .getRawMany<PlayerTournamentHistoryRecord>();
   }
-  create(dto: PlayerDto) { return this.repo.save(this.repo.create(dto)); }
+  async create(dto: PlayerDto, activeRole: string) {
+    const { initialPassword, ...playerData } = dto;
+    if (!initialPassword) return this.repo.save(this.repo.create(playerData));
+    if (!['Admin', 'Organizer'].includes(activeRole)) {
+      throw new ForbiddenException('Only Admins and Organizers can create player sign-in accounts.');
+    }
+    if (!playerData.email) throw new BadRequestException('An email is required to create a player sign-in account.');
+
+    return this.dataSource.transaction(async (manager) => {
+      const playerRepo = manager.getRepository(Player);
+      const player = await playerRepo.save(playerRepo.create(playerData));
+      await this.auth.createPlayerAccount(manager, player.email, player.name, initialPassword);
+      return player;
+    });
+  }
   async update(id: string, dto: PlayerDto) {
+    if (dto.initialPassword !== undefined) throw new BadRequestException('Initial passwords can only be set when creating a player.');
     const player = await this.findOne(id);
-    return this.repo.save(Object.assign(player, dto));
+    const playerData = { ...dto };
+    delete playerData.initialPassword;
+    return this.repo.save(Object.assign(player, playerData));
   }
   async remove(id: string) {
     const player = await this.findOne(id);
