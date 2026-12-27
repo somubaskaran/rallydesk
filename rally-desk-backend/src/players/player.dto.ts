@@ -14,4 +14,5 @@ export class PlayerDto {
   @IsOptional() @IsIn(['Active', 'Pending', 'Expired']) membership?: string;
   @IsOptional() @IsString() @MaxLength(120) coach?: string;
   @NullTextToNull() @IsOptional() @Matches(/^\d{4}-\d{2}-\d{2}$/) membershipExpiresAt?: string | null;
+  @IsOptional() @IsString() @MaxLength(1_400_000) @Matches(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/) profilePhoto?: string | null;
 }

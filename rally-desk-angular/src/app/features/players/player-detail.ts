@@ -21,7 +21,11 @@ import { Store } from '../../core/store';
       <p class="err">{{ error() }}</p>
     } @else if (player(); as record) {
       <section class="card">
-        <h2>{{ record.name }}</h2>
+        <div class="profile-heading">
+          @if (record.profilePhoto) { <img class="profile-photo" [src]="record.profilePhoto" alt="{{ record.name }} profile photo"> }
+          @else { <div class="profile-photo placeholder" aria-hidden="true">{{ record.name.slice(0, 1) }}</div> }
+          <h2>{{ record.name }}</h2>
+        </div>
         <dl class="details">
           <div><dt>Name</dt><dd>{{ record.name }}</dd></div>
           <div><dt>Club</dt><dd>{{ record.club || '—' }}</dd></div>
@@ -76,6 +80,7 @@ import { Store } from '../../core/store';
     .btn{padding:9px 14px;border-radius:6px;background:var(--hi);color:var(--ink);font-weight:700;text-decoration:none}
     .card{background:var(--surf);border:1px solid var(--line);border-radius:9px;padding:20px}
     h2{margin:0 0 18px;font-size:22px}
+    .profile-heading{display:flex;align-items:center;gap:14px;margin-bottom:18px}.profile-heading h2{margin:0}.profile-photo{width:88px;height:88px;object-fit:cover;border-radius:50%;border:1px solid var(--line)}.profile-photo.placeholder{display:grid;place-items:center;background:var(--win);font-size:30px;font-weight:700;color:var(--court)}
     .details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:0}
     .details>div{min-width:0}.details dt{color:var(--mute);font-size:13px;margin-bottom:4px}
     .details dd{margin:0;font-weight:650;overflow-wrap:anywhere}

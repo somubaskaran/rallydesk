@@ -35,6 +35,14 @@ const emptyPlayer = (): PlayerInput => ({
           @if (!playerId()) {
             <label class="field">Initial password<input name="initialPassword" [(ngModel)]="initialPassword" type="password" required minlength="8" maxlength="128" autocomplete="new-password"><small>At least 8 characters. Share it securely with the player.</small></label>
           }
+          <div class="field photo-field">
+            <span>Profile photo</span>
+            @if (draft.profilePhoto) { <img class="photo-preview" [src]="draft.profilePhoto" alt="Player profile preview"> }
+            @else { <div class="photo-placeholder" aria-label="No profile photo selected">No photo selected</div> }
+            <input #photoInput name="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" (change)="selectPhoto($event)">
+            <small>JPEG, PNG, or WebP. Maximum file size: 1 MB.</small>
+            @if (draft.profilePhoto) { <button type="button" class="btn alt remove-photo" (click)="removePhoto(photoInput)">Remove photo</button> }
+          </div>
           <label class="field">Phone<input name="phone" [(ngModel)]="draft.phone" type="tel" maxlength="30" placeholder="Contact number"></label>
           <label class="field">Category<select name="category" [(ngModel)]="draft.category"><option>Men's singles</option><option>Women's singles</option><option>Men's doubles</option><option>Women's doubles</option><option>Mixed doubles</option></select></label>
           <label class="field">Age group<select name="ageGroup" [(ngModel)]="draft.ageGroup"><option>Open</option><option>U-13</option><option>U-15</option><option>U-17</option><option>35+</option><option>45+</option></select></label>
@@ -56,6 +64,7 @@ const emptyPlayer = (): PlayerInput => ({
     .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
     .field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:650}
     .field input,.field select{width:100%;min-width:0;box-sizing:border-box}
+    .photo-field{align-items:flex-start}.photo-preview,.photo-placeholder{width:120px;height:120px;object-fit:cover;border-radius:50%;border:1px solid var(--line)}.photo-placeholder{display:grid;place-items:center;background:var(--win);color:var(--mute);font-size:12px;text-align:center}.remove-photo{padding:6px 10px}
     .actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:9px;align-items:center;margin-top:5px}
     .actions a{text-decoration:none}.err{color:#b42318}
     @media(max-width:600px){.form-grid{grid-template-columns:1fr}}
@@ -98,6 +107,38 @@ export class PlayerForm implements OnInit {
     });
   }
 
+  protected selectPhoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      this.error.set('Choose a JPEG, PNG, or WebP image.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      this.error.set('Profile photos must be 1 MB or smaller.');
+      input.value = '';
+      return;
+    }
+    this.error.set('');
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        this.error.set('Could not read the selected profile photo.');
+        return;
+      }
+      this.draft.profilePhoto = reader.result;
+    };
+    reader.onerror = () => this.error.set('Could not read the selected profile photo.');
+    reader.readAsDataURL(file);
+  }
+
+  protected removePhoto(input: HTMLInputElement) {
+    this.draft.profilePhoto = null;
+    input.value = '';
+  }
+
   private toInput(player: PlayerRecord): PlayerInput {
     return {
       name: player.name,
@@ -111,6 +152,7 @@ export class PlayerForm implements OnInit {
       membership: player.membership,
       coach: player.coach ?? '',
       membershipExpiresAt: player.membershipExpiresAt ?? null,
+      profilePhoto: player.profilePhoto ?? null,
     };
   }
 

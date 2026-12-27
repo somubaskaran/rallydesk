@@ -23,6 +23,7 @@ export class OperationsController {
   @Get('membership-batches') listMembershipBatches() { return this.service.listMembershipBatches(); }
   @Post('membership-batches') createMembershipBatch(@Body() dto: MembershipBatchDto) { return this.service.createMembershipBatch(dto); }
   @Put('membership-batches/:id') updateMembershipBatch(@Param('id', ParseUUIDPipe) id: string, @Body() dto: MembershipBatchDto) { return this.service.updateMembershipBatch(id, dto); }
+  @Get('memberships/payment-summary') membershipPaymentSummary() { return this.service.membershipPaymentSummary(); }
   @Get('memberships') listMembers() { return this.service.listMembers(); }
   @Post('memberships') createMember(@Body() dto: MemberDto) { return this.service.createMember(dto); }
   @Get('memberships/:id') getMember(@Param('id', ParseUUIDPipe) id: string) { return this.service.getMember(id); }

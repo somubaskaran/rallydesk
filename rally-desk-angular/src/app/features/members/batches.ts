@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { MembershipBatchInput, MembershipBatchRecord, MembershipsService } from '../../core/memberships.service';
 import { Store } from '../../core/store';
 import { DataGridDirective } from '../../shared/data-grid.directive';
@@ -9,7 +10,7 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 @Component({
   selector: 'app-membership-batches',
-  imports: [FormsModule, DataGridDirective],
+  imports: [FormsModule, RouterLink, DataGridDirective],
   template: `
     <header class="page-head"><div><p class="eyebrow">Court membership</p><h1>Court batches</h1><p class="note">Reserve recurring court times for member groups, for example Court 1 · weekdays · 6:00–7:00 a.m.</p></div>
       @if (canManage()) { <button class="btn" (click)="startCreate()">{{ editingId() ? 'Cancel edit' : 'Create batch' }}</button> }
@@ -32,12 +33,12 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     }
     <section class="card"><div class="section-head"><div><h2>Recurring court schedule</h2><p class="note">{{ memberships.batches().length }} batch(es)</p></div><button class="secondary" type="button" (click)="load()">Refresh</button></div>
       <div class="scroll"><table appDataGrid><thead><tr><th>Batch</th><th>Court</th><th>Days</th><th>Time</th><th>Members</th><th>Monthly fee</th><th>Status</th>@if (canManage()) { <th>Action</th> }</tr></thead><tbody>
-        @for (batch of memberships.batches(); track batch.id) { <tr [attr.data-created-at]="batch.createdAt" [attr.data-record-id]="batch.id"><td>{{ batch.name }}</td><td>{{ batch.court }}</td><td>{{ dayNames(batch.daysOfWeek) }}</td><td>{{ batch.startTime.slice(0,5) }}–{{ batch.endTime.slice(0,5) }}</td><td>{{ batch.memberCount }} / {{ batch.capacity }}</td><td>₹{{ batch.monthlyFee }}</td><td>{{ batch.status }}</td>@if (canManage()) { <td><button type="button" class="secondary" (click)="edit(batch)">Edit</button></td> }</tr> }
+        @for (batch of memberships.batches(); track batch.id) { <tr [attr.data-created-at]="batch.createdAt" [attr.data-record-id]="batch.id"><td><a class="batch-link" [routerLink]="['/members']" [queryParams]="{ batchId: batch.id }">{{ batch.name }}</a></td><td>{{ batch.court }}</td><td>{{ dayNames(batch.daysOfWeek) }}</td><td>{{ batch.startTime.slice(0,5) }}–{{ batch.endTime.slice(0,5) }}</td><td>{{ batch.memberCount }} / {{ batch.capacity }}</td><td>₹{{ batch.monthlyFee }}</td><td>{{ batch.status }}</td>@if (canManage()) { <td><button type="button" class="secondary" (click)="edit(batch)">Edit</button></td> }</tr> }
         @empty { <tr><td [attr.colspan]="canManage() ? 8 : 7">No court batches created yet.</td></tr> }
       </tbody></table></div>
     </section>
   `,
-  styles: `:host{display:block}.page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:8px 0 18px}.eyebrow{color:var(--court);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px}h1{font-size:30px;margin:0}.note{color:var(--mute)}.page-head .note{margin:4px 0}.card{background:var(--surf);border:1px solid var(--line);border-radius:9px;padding:18px;margin:0 0 16px}.card h2{font-size:20px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field input,.field select{width:100%;min-width:0}fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:7px;padding:10px 12px}legend{font-weight:700}.days{display:flex;gap:10px 18px;flex-wrap:wrap}.days label{display:flex;gap:5px;align-items:center}.actions{grid-column:1/-1;display:flex;gap:8px}.secondary{padding:8px 12px;background:var(--surf);border:1px solid var(--line);border-radius:6px;cursor:pointer}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{margin:0}.section-head p{margin:3px 0}.scroll{overflow:auto}table{min-width:750px}td{vertical-align:middle}.err{color:#b42318}.success{color:#16804a}@media(max-width:600px){.page-head,.section-head{align-items:flex-start;flex-direction:column}}`,
+  styles: `:host{display:block}.page-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:8px 0 18px}.eyebrow{color:var(--court);font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px}h1{font-size:30px;margin:0}.note{color:var(--mute)}.page-head .note{margin:4px 0}.card{background:var(--surf);border:1px solid var(--line);border-radius:9px;padding:18px;margin:0 0 16px}.card h2{font-size:20px;margin:0 0 12px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}.field{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}.field input,.field select{width:100%;min-width:0}fieldset{grid-column:1/-1;border:1px solid var(--line);border-radius:7px;padding:10px 12px}legend{font-weight:700}.days{display:flex;gap:10px 18px;flex-wrap:wrap}.days label{display:flex;gap:5px;align-items:center}.actions{grid-column:1/-1;display:flex;gap:8px}.secondary{padding:8px 12px;background:var(--surf);border:1px solid var(--line);border-radius:6px;cursor:pointer}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.section-head h2{margin:0}.section-head p{margin:3px 0}.scroll{overflow:auto}table{min-width:750px}td{vertical-align:middle}.batch-link{color:var(--court);font-weight:700;text-decoration:none}.batch-link:hover{text-decoration:underline}.batch-link:focus-visible{outline:2px solid var(--court);outline-offset:3px}.err{color:#b42318}.success{color:#16804a}@media(max-width:600px){.page-head,.section-head{align-items:flex-start;flex-direction:column}}`,
 })
 export class MembershipBatches implements OnInit {
   protected readonly memberships = inject(MembershipsService);

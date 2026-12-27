@@ -17,6 +17,13 @@ export interface MemberPaymentRecord {
   paymentStatus: 'Pending' | 'Paid' | 'Overdue' | 'Waived'; paidAt: string | null; note: string;
   recordedBy: string; recordedAt: string;
 }
+export interface MembershipPaymentSummaryRow {
+  period: string; paidMemberCount: string; paidAmount: string; pendingMemberCount: string; pendingAmount: string;
+}
+export interface MembershipPaymentSummary {
+  monthly: MembershipPaymentSummaryRow[];
+  yearly: MembershipPaymentSummaryRow[];
+}
 export interface MemberDetail extends MemberRecord { payments: MemberPaymentRecord[]; }
 export interface MemberPaymentInput {
   billingMonth: string; amount: number; paymentStatus: MemberPaymentRecord['paymentStatus']; paidAt: string | null; note: string;
@@ -32,6 +39,7 @@ export class MembershipsService {
   private readonly http = inject(HttpClient);
   readonly batches = signal<MembershipBatchRecord[]>([]);
   listMembers() { return this.http.get<MemberRecord[]>(`${API}/memberships`); }
+  paymentSummary() { return this.http.get<MembershipPaymentSummary>(`${API}/memberships/payment-summary`); }
   createMember(input: MemberInput) { return this.http.post<MemberRecord>(`${API}/memberships`, input); }
   updateMember(id: string, input: MemberInput) { return this.http.put<MemberRecord>(`${API}/memberships/${id}`, input); }
   getMember(id: string) { return this.http.get<MemberDetail>(`${API}/memberships/${id}`); }

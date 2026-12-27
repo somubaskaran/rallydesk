@@ -15,6 +15,7 @@ export interface PlayerRecord {
   membership: string;
   coach: string;
   membershipExpiresAt?: string | null;
+  profilePhoto?: string | null;
   createdAt?: string;
 }
 

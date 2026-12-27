@@ -198,6 +198,43 @@ export class OperationsService {
     return records.map((record) => ({ ...record, player: players.find((player) => player.id === record.playerId) ?? null, batch: batches.find((batch) => batch.id === record.batchId) ?? null }));
   }
 
+  async membershipPaymentSummary() {
+    const memberships = await this.memberships.find();
+    if (memberships.length) {
+      const existingPayments = await this.membershipPayments.find();
+      const paymentsByMembership = new Map<string, CourtMembershipPayment[]>();
+      for (const payment of existingPayments) {
+        const payments = paymentsByMembership.get(payment.membershipId) ?? [];
+        payments.push(payment);
+        paymentsByMembership.set(payment.membershipId, payments);
+      }
+      const today = new Date().toISOString().slice(0, 10);
+      const changes = memberships.flatMap((membership) =>
+        this.membershipPaymentChanges(membership, paymentsByMembership.get(membership.id) ?? [], today));
+      if (changes.length) await this.membershipPayments.save(changes);
+    }
+
+    const monthly = await this.membershipPayments.createQueryBuilder('payment')
+      .select('payment.billingMonth', 'period')
+      .addSelect("COUNT(DISTINCT CASE WHEN payment.paymentStatus = 'Paid' THEN payment.membershipId END)", 'paidMemberCount')
+      .addSelect("COALESCE(SUM(CASE WHEN payment.paymentStatus = 'Paid' THEN payment.amount ELSE 0 END), 0)", 'paidAmount')
+      .addSelect("COUNT(DISTINCT CASE WHEN payment.paymentStatus IN ('Pending', 'Overdue') THEN payment.membershipId END)", 'pendingMemberCount')
+      .addSelect("COALESCE(SUM(CASE WHEN payment.paymentStatus IN ('Pending', 'Overdue') THEN payment.amount ELSE 0 END), 0)", 'pendingAmount')
+      .groupBy('payment.billingMonth')
+      .orderBy('payment.billingMonth', 'ASC')
+      .getRawMany();
+    const yearly = await this.membershipPayments.createQueryBuilder('payment')
+      .select('SUBSTRING(payment.billingMonth, 1, 4)', 'period')
+      .addSelect("COUNT(DISTINCT CASE WHEN payment.paymentStatus = 'Paid' THEN payment.membershipId END)", 'paidMemberCount')
+      .addSelect("COALESCE(SUM(CASE WHEN payment.paymentStatus = 'Paid' THEN payment.amount ELSE 0 END), 0)", 'paidAmount')
+      .addSelect("COUNT(DISTINCT CASE WHEN payment.paymentStatus IN ('Pending', 'Overdue') THEN payment.membershipId END)", 'pendingMemberCount')
+      .addSelect("COALESCE(SUM(CASE WHEN payment.paymentStatus IN ('Pending', 'Overdue') THEN payment.amount ELSE 0 END), 0)", 'pendingAmount')
+      .groupBy('SUBSTRING(payment.billingMonth, 1, 4)')
+      .orderBy('period', 'ASC')
+      .getRawMany();
+    return { monthly, yearly };
+  }
+
   async createMember(dto: MemberDto) {
     const batch = await this.membershipBatches.findOneBy({ id: dto.batchId, status: 'Active' });
     if (!batch) throw new NotFoundException('Active court membership batch not found.');
@@ -317,38 +354,10 @@ export class OperationsService {
   }
 
   private async ensureMembershipPayments(membership: CourtMembership) {
-    const startMonth = membership.joinedAt.slice(0, 7);
     const today = new Date().toISOString().slice(0, 10);
     const currentMonth = today.slice(0, 7);
-    const endMonth = membership.expiresAt?.slice(0, 7) ?? this.addMonths(currentMonth, 11);
-    const latestMonth = endMonth < startMonth ? startMonth : endMonth;
     const existing = await this.membershipPayments.find({ where: { membershipId: membership.id } });
-    const byMonth = new Map(existing.map((payment) => [payment.billingMonth, payment]));
-    const day = Number(membership.joinedAt.slice(8, 10));
-    const toSave: CourtMembershipPayment[] = [];
-
-    for (let month = startMonth; month <= latestMonth; month = this.addMonths(month, 1)) {
-      const dueDate = this.monthDueDate(month, day);
-      const payment = byMonth.get(month);
-      if (!payment) {
-        const isInitialMonth = month === startMonth;
-        toSave.push(this.membershipPayments.create({
-          membershipId: membership.id,
-          billingMonth: month,
-          dueDate,
-          amount: membership.monthlyFee,
-          paymentStatus: isInitialMonth ? membership.paymentStatus : 'Pending',
-          paidAt: isInitialMonth && membership.paymentStatus === 'Paid' ? today : null,
-          note: isInitialMonth ? 'Initial membership payment status' : '',
-          recordedBy: 'System',
-        }));
-      } else {
-        if (payment.paymentStatus !== 'Paid') payment.amount = membership.monthlyFee;
-        if (payment.paymentStatus === 'Pending' && dueDate < today) payment.paymentStatus = 'Overdue';
-        payment.dueDate = dueDate;
-        toSave.push(payment);
-      }
-    }
+    const toSave = this.membershipPaymentChanges(membership, existing, today);
     if (toSave.length) await this.membershipPayments.save(toSave);
     const payments = await this.membershipPayments.createQueryBuilder('payment')
       .where('payment.membershipId = :membershipId', { membershipId: membership.id })
@@ -361,6 +370,50 @@ export class OperationsService {
       await this.memberships.save(membership);
     }
     return payments;
+  }
+
+  private membershipPaymentChanges(membership: CourtMembership, existing: CourtMembershipPayment[], today: string) {
+    const startMonth = membership.joinedAt.slice(0, 7);
+    const currentMonth = today.slice(0, 7);
+    const endMonth = membership.expiresAt?.slice(0, 7) ?? this.addMonths(currentMonth, 11);
+    const latestMonth = endMonth < startMonth ? startMonth : endMonth;
+    const byMonth = new Map(existing.map((payment) => [payment.billingMonth, payment]));
+    const day = Number(membership.joinedAt.slice(8, 10));
+    const changes: CourtMembershipPayment[] = [];
+
+    for (let month = startMonth; month <= latestMonth; month = this.addMonths(month, 1)) {
+      const dueDate = this.monthDueDate(month, day);
+      const payment = byMonth.get(month);
+      if (!payment) {
+        const isInitialMonth = month === startMonth;
+        changes.push(this.membershipPayments.create({
+          membershipId: membership.id,
+          billingMonth: month,
+          dueDate,
+          amount: membership.monthlyFee,
+          paymentStatus: isInitialMonth ? membership.paymentStatus : 'Pending',
+          paidAt: isInitialMonth && membership.paymentStatus === 'Paid' ? today : null,
+          note: isInitialMonth ? 'Initial membership payment status' : '',
+          recordedBy: 'System',
+        }));
+      } else {
+        let changed = false;
+        if (payment.paymentStatus !== 'Paid' && payment.amount !== membership.monthlyFee) {
+          payment.amount = membership.monthlyFee;
+          changed = true;
+        }
+        if (payment.paymentStatus === 'Pending' && dueDate < today) {
+          payment.paymentStatus = 'Overdue';
+          changed = true;
+        }
+        if (payment.dueDate !== dueDate) {
+          payment.dueDate = dueDate;
+          changed = true;
+        }
+        if (changed) changes.push(payment);
+      }
+    }
+    return changes;
   }
 
   private addMonths(month: string, count: number) {

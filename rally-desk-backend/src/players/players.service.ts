@@ -39,7 +39,10 @@ export class PlayersService {
       .getMany();
   }
   async findOne(id: string) {
-    const player = await this.repo.findOneBy({ id });
+    const player = await this.repo.createQueryBuilder('player')
+      .addSelect('player.profilePhoto')
+      .where('player.id = :id', { id })
+      .getOne();
     if (!player) throw new NotFoundException('Player not found.');
     return player;
   }

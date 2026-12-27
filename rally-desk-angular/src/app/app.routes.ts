@@ -18,6 +18,8 @@ export const routes: Routes = [
   { path: 'players/:id/edit', canActivate: [authGuard], loadComponent: () => import('./features/players/player-form').then((m) => m.PlayerForm) },
   { path: 'players/:id', canActivate: [authGuard], loadComponent: () => import('./features/players/player-detail').then((m) => m.PlayerDetail) },
   { path: 'players', canActivate: [authGuard], loadComponent: () => import('./features/players/players').then((m) => m.Players) },
+  { path: 'members/new', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/member-form').then((m) => m.MemberForm) },
+  { path: 'members/:id/edit', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/member-form').then((m) => m.MemberForm) },
   { path: 'members/:id', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/member-detail').then((m) => m.MemberDetailPage) },
   { path: 'members', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/members').then((m) => m.Members) },
   { path: 'membership-batches', data: { membershipAllowed: true }, canActivate: [authGuard], loadComponent: () => import('./features/members/batches').then((m) => m.MembershipBatches) },

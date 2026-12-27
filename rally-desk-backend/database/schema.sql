@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS players (
   membership varchar(20) NOT NULL DEFAULT 'Active',
   coach varchar(120) NOT NULL DEFAULT '',
   membershipExpiresAt date NULL,
+  profilePhoto longtext NULL,
   createdAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
   updatedAt datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
   PRIMARY KEY (id),

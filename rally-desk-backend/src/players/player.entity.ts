@@ -15,6 +15,7 @@ export class Player {
   @Column({ length: 20, default: 'Active' }) membership: string;
   @Column({ length: 120, default: '' }) coach: string;
   @Column({ type: 'date', nullable: true }) membershipExpiresAt: string | null;
+  @Column({ type: 'longtext', nullable: true, select: false }) profilePhoto: string | null;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
   @BeforeInsert() setInsertDefaults() {
